@@ -21,15 +21,28 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import java.io.File
 
-fun main() = application {
+fun main() {
+    // Windows domyślnie używa strony kodowej 1250; Vosk (przez JNA) zwraca tekst w UTF-8 –
+    // bez tego polskie litery w rozpoznanej mowie byłyby zniekształcone.
+    System.setProperty("jna.encoding", "UTF-8")
+    System.setProperty("file.encoding", "UTF-8")
+    runApp()
+}
+
+private fun runApp() = application {
     remember { VoskEngine.preload() }
     val storage = remember { Storage(FileStore(File(dataDirectory(), "kognitrening.properties"))) }
-    val state = rememberWindowState(size = DpSize(480.dp, 900.dp), position = WindowPosition(Alignment.Center))
+    val state = rememberWindowState(
+        placement = WindowPlacement.Maximized, // cała szerokość ekranu
+        size = DpSize(1100.dp, 900.dp),
+        position = WindowPosition(Alignment.Center),
+    )
     Window(
         onCloseRequest = ::exitApplication,
         title = "KogniTest – trening pamięci",

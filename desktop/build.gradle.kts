@@ -39,13 +39,14 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "pl.kognitest.DesktopMainKt"
+        jvmArgs += listOf("-Dfile.encoding=UTF-8", "-Djna.encoding=UTF-8", "-Dsun.jnu.encoding=UTF-8")
         nativeDistributions {
             includeAllModules = true // dźwięk (javax.sound) i biblioteka natywna Vosk
             appResourcesRootDir.set(layout.buildDirectory.dir("appResources"))
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "KogniTest"
             packageVersion = "1.0.0"
-            description = "Trening pamięci"
+            description = "KogniTest - trening pamieci"
             vendor = "KogniTest"
             windows {
                 menu = true
@@ -75,7 +76,7 @@ val downloadVoskModel by tasks.registering {
         val zip = voskZip.get().asFile
         zip.parentFile.mkdirs()
         if (!zip.exists() || zip.length() < 1_000_000) {
-            logger.lifecycle("Pobieram model mowy $voskModelName…")
+            logger.lifecycle("Pobieram model mowy $voskModelName...")
             URI("https://alphacephei.com/vosk/models/$voskModelName.zip").toURL().openStream().use { input ->
                 zip.outputStream().use { input.copyTo(it) }
             }
