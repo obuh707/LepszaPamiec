@@ -1,0 +1,47 @@
+# Automatyczne budowanie: instalator Windows (.msi + wersja przenośna .zip) i APK na Androida.
+# Uruchamia się po każdym wypchnięciu zmian (push) albo ręcznie: zakładka Actions → Build → Run workflow.
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Instalator MSI i wersja przenośna
+        run: ./gradlew :desktop:packageMsi :desktop:createDistributable --no-daemon
+      - name: Spakuj wersję przenośną
+        shell: pwsh
+        run: Compress-Archive -Path desktop/build/compose/binaries/main/app/KogniTest -DestinationPath KogniTest-Windows-przenosny.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KogniTest-Windows
+          path: |
+            desktop/build/compose/binaries/main/msi/*.msi
+            KogniTest-Windows-przenosny.zip
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KogniTest-Android
+          path: app/build/outputs/apk/debug/*.apk

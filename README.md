@@ -1,0 +1,109 @@
+# KogniTest – trening pamięci (Android)
+
+Aplikacja do samodzielnego treningu pamięci. Każdy trening: **zapamiętanie → ćwiczenie przerywnikowe → przypomnienie**.
+
+## Co można zapamiętywać (do wyboru, kilka na zmianę)
+
+| Rodzaj | Zapamiętanie | Przypomnienie |
+|---|---|---|
+| Słowa | lista słów | wpisz / powiedz słowa (+ opcjonalny test rozpoznawania) |
+| Tekst | historyjka (7 zdań) | 5 pytań do tekstu |
+| Pary skojarzeń | „Pani Anna – fryzjerka”, „KLUCZ – morze” | widzisz pierwszy element, podajesz drugi |
+| Gdzie co leżało | przedmioty (emoji) na planszy 4×4 | rozkładasz je z powrotem |
+| Plan dnia | „wtorek 10:30 – dentysta” | „W jaki dzień…?”, „O której…?” |
+| Kolejność | słowa w określonej kolejności | układasz je w tej samej kolejności |
+| Liczby | ciąg cyfr (z Twoimi obrazami cyfr) | wpisujesz albo dyktujesz cyfry |
+| Imiona i twarze | rysowane, zmyślone osoby z imionami | widzisz twarz, podajesz imię |
+| Słówka angielskie | słówko – znaczenie | podajesz polskie znaczenie |
+| Cyfry ze słuchu | lektor czyta cyfry (1/s) | wpisujesz albo dyktujesz cyfry |
+| Daty | zmyślone wydarzenia z latami | podajesz rok |
+| Karty do gry | kolejność kart | układasz karty po kolei |
+| Obrazy abstrakcyjne | kolejność wzorów | układasz wzory po kolei |
+| Hasła | losowe hasło | wpisujesz dokładnie, z wielkością liter |
+| Kontakty | imię + numer telefonu | podajesz numer |
+
+Odpowiedzi tekstowe głosem (rozpoznawanie mowy po polsku) albo z klawiatury. Ocena automatyczna,
+odporna na odmianę i polskie znaki („Sandomierz” = „w Sandomierzu”, „we wtorek” = „wtorek”, „wpół do 11” = 10:30),
+z możliwością ręcznej korekty przy tekście, parach i planie.
+
+## Techniki zapamiętywania (inspirowane poradnikiem mnemotechnik)
+
+- **Seria powtórek** rozłożonych w czasie (15 min, 1, 3 i 7 dni) z wykresem krzywej zapominania.
+- **Moja ścieżka pamięciowa (loci)** – własne miejsca w mieszkaniu; słowa „kładziesz” na kolejnych miejscach.
+- **Moja „dziesiątka”** – obraz dla każdej cyfry, pokazywany przy zapamiętywaniu liczb.
+- **Zakładki godzinowe** – stały obraz dla każdej godziny 7–22, pokazywany w planie dnia.
+- **Rozgrzewka wyobraźni** – 3 krótkie rundy wymyślania sceny z wylosowanych słów.
+- **Zawody pamięci** – cyfry, cyfry binarne, słowa, cyfry ze słuchu, daty, karty, obrazy abstrakcyjne (1 / 5 min), rekordy.
+- **GSP (system par cyfr)** – własny klucz spółgłosek, 100 obrazów 00–99 z propozycjami słów, fiszki; opcjonalnie w liczbach.
+- **Przepis na mocny obraz** – przy zapamiętywaniu losowa wskazówka (ruch, przesada, humor, zmysły, kolor…).
+- **Szybkie czytanie** – prowadzenie wzroku w wybranym tempie (150–500 słów/min) + pytania o zrozumienie.
+- **Moja lista** – własne zakupy, sprawy, miejsce parkowania: zapamiętanie, sprawdzenie i powtórki.
+
+## Dodatkowe funkcje
+
+- **Automatyczny poziom trudności** – osobno dla każdego rodzaju: komplet → poziom w górę, poniżej połowy → w dół.
+  Można wyłączyć i ustawić liczbę słów / czas ręcznie.
+- **Test rozpoznawania** po słowach – z dwukrotnie dłuższej listy zaznaczasz słowa, które były do zapamiętania.
+- **Odroczone przypomnienie** – po 1 h / 3 h / następnego dnia powiadomienie: „Ile pamiętasz z ostatniego treningu?”.
+  Ten sam materiał bez ponownej nauki; wynik zestawiony z wynikiem „od razu”. Czekające przypomnienie widać też na ekranie głównym.
+- **Ćwiczenia przerywnikowe** (wybór w ustawieniach): łączenie 1‑A‑2‑B, czujność, odejmowanie w pamięci,
+  powtarzanie cyfr, fluencja słowna (głosem), zmienne litery (głosem), drabinka liczbowa, cel liczbowy,
+  brakująca liczba w ciągu, mini sudoku, „zła nazwa”.
+- **🎤 Mówienie** – wypowiedź według schematu (Co? → I co z tego? → Co dalej?, Problem → Rozwiązanie → Korzyść,
+  toast, informacja zwrotna, przeprosiny) z 15 s na przygotowanie i 60 s mówienia; opowieść według szkieletu
+  z wplecionymi słowami; streszczenie w jednym zdaniu; parafraza ze słuchu; „zła nazwa”. Aplikacja liczy słowa,
+  tempo (słowa/min) i wtrącenia („yyy”, „jakby”, „po prostu”…).
+- **🧩 Łamigłówki** – drabinki liczbowe, cel liczbowy, brakująca liczba, sudoku 4×4 i 6×6.
+- **🧘 Oddech i ruch** – oddech 4–8 z animowanym kołem i minuta ćwiczeń naprzemiennych; oba można włączyć
+  na początku każdego treningu.
+- **☀️ Wyzwanie dnia** – codziennie inny drobny nawyk sprzyjający pamięci, z serią dni.
+- **📝 Refleksja i 📊 Statystyki** – po treningu wybierasz technikę i poziom energii; statystyki pokazują średnie
+  wyniki wg techniki, pory dnia, energii i rodzaju materiału oraz wnioski, co działa najlepiej.
+- Historia, wykres postępu, seria dni, wskazówki technik zapamiętywania. Dane zostają na telefonie.
+
+## Budowanie
+
+Otwórz folder w Android Studio → poczekaj na synchronizację Gradle → **Run ▶**.
+APK: *Build → Build APK(s)* → `app/build/outputs/apk/debug/app-debug.apk`. Wymagania: Android 8.0+.
+
+## Wersja na Windows
+
+Ten sam kod działa też na komputerze (Compose for Desktop, moduł `desktop`).
+
+- **Uruchomienie z Android Studio:** w terminalu na dole: `gradlew :desktop:run`
+- **Instalator .msi:** `gradlew :desktop:packageMsi` → `desktop/build/compose/binaries/main/msi/`
+- **Wersja przenośna (bez instalacji):** `gradlew :desktop:createDistributable` →
+  `desktop/build/compose/binaries/main/app/KogniTest/KogniTest.exe`
+- **GitHub** ([obuh707/LepszaPamiec](https://github.com/obuh707/LepszaPamiec)): po każdym wypchnięciu zmian GitHub sam zbuduje instalator Windows i APK
+  (zakładka *Actions* → ostatnie uruchomienie → *Artifacts*).
+
+Mowa na Windows: rozpoznawanie offline przez **Vosk** (polski model ~50 MB pobiera się sam przy budowaniu
+i trafia do instalatora). Jeśli mikrofon nie działa: Ustawienia Windows → Prywatność → Mikrofon → zezwól aplikacjom
+klasycznym. Pozostałe różnice: lektor używa polskiego głosu Windows (jeśli jest zainstalowany – inaczej cyfry pojawią się na ekranie),
+„wstecz” to klawisz **Esc** albo przycisk nad ekranem, powtórki widać na ekranie głównym zamiast powiadomień.
+Dane zapisują się w `%APPDATA%\KogniTest`.
+
+## Struktura kodu
+
+- `MainActivity.kt` – start na Androidzie, otwieranie z powiadomienia
+- `Screens.kt` – ekran główny i ustawienia, przebieg treningu, odroczone przypomnienie, wynik, historia
+- `Materials.kt` – rodzaje materiału, losowanie, poziomy trudności, pytania i ocena odpowiedzi
+- `Memorize.kt` / `Recall.kt` – ekrany zapamiętywania i przypominania dla każdego rodzaju
+- `Exercises.kt` – ćwiczenia przerywnikowe
+- `Model.kt` – wyniki, zapis lokalny, ustawienia (z migracją starszej historii)
+- `Delayed.kt` – powiadomienia o odroczonym przypomnieniu (WorkManager)
+- `Voice.kt`, `SpeechInput.kt` – odpowiadanie głosem
+- `Words.kt`, `Stories.kt`, `Vocab.kt` – bank słów, teksty z pytaniami, słówka
+- `Visuals.kt` – karty, obrazy abstrakcyjne, hasła, lektor; `Gsp.kt` – system par cyfr; `Reading.kt` – szybkie czytanie; `MyList.kt` – moja lista
+- `Faces.kt` – rysowane twarze, `Warmup.kt` – rozgrzewka, `Contest.kt` – zawody, `Setup.kt` – kreatory ścieżki, dziesiątki i zakładek
+- `Speaking.kt` / `SpeakingLogic.kt` – ćwiczenia mówienia i analiza wypowiedzi
+- `Puzzles.kt` / `PuzzleLogic.kt` – łamigłówki liczbowe i sudoku
+- `Body.kt` – oddech, ruch, wyzwanie dnia; `Stats.kt` / `StatsLogic.kt` – refleksja i statystyki
+- `Theme.kt` – kolory i styl
+- `App.kt` – nawigacja (wspólna); `PlatformAndroid.kt` / `desktop/.../PlatformDesktop.kt` – mikrofon, lektor,
+  zapis danych i „wstecz” dla danego systemu; `desktop/.../DesktopMain.kt` – okno Windows
+
+## Uwaga
+
+To aplikacja treningowa, nie narzędzie diagnostyczne. Jeśli niepokoją Cię problemy z pamięcią,
+porozmawiaj z lekarzem.
