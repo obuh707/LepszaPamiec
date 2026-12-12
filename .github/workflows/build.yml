@@ -1,11 +1,17 @@
 # Automatyczne budowanie: instalator Windows (.msi + wersja przenośna .zip) i APK na Androida.
 # Uruchamia się po każdym wypchnięciu zmian (push) albo ręcznie: zakładka Actions → Build → Run workflow.
-# Wypchnięcie tagu „v…” (np. v1.1.0) dodatkowo publikuje wydanie (Releases) z APK, MSI i ZIP.
+# Utworzenie wydania (Releases) z nowym tagiem dołącza do niego APK, MSI i ZIP. Do istniejącego wydania:
+# Actions → Build → Run workflow → wpisz tag (np. 1.1.0).
 name: Build
 
 on:
   push:
   workflow_dispatch:
+    inputs:
+      wydanie:
+        description: "Tag wydania, do którego dołączyć pliki (np. 1.1.0). Puste = tylko kompilacja."
+        required: false
+        default: ""
 
 jobs:
   windows:
@@ -48,7 +54,7 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.wydanie != '')
     needs: [windows, android]
     runs-on: ubuntu-latest
     permissions:
@@ -59,14 +65,20 @@ jobs:
         with:
           path: dist
       - name: Nazwy plików
+        id: ver
+        env:
+          WYDANIE: ${{ inputs.wydanie }}
         run: |
+          TAG="${WYDANIE:-$GITHUB_REF_NAME}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           # artefakty zachowują podfoldery (np. desktop/build/...), więc pliki wyszukujemy
-          mv "$(find dist/KogniTest-Android -name '*.apk' | head -1)" "dist/LepszaPamiec-${GITHUB_REF_NAME}.apk"
-          mv "$(find dist/KogniTest-Windows -name '*.msi' | head -1)" "dist/LepszaPamiec-${GITHUB_REF_NAME}-Windows.msi"
-          mv "$(find dist/KogniTest-Windows -name 'KogniTest-Windows-przenosny.zip' | head -1)" "dist/LepszaPamiec-${GITHUB_REF_NAME}-Windows-przenosny.zip"
+          mv "$(find dist/KogniTest-Android -name '*.apk' | head -1)" "dist/LepszaPamiec-${TAG}.apk"
+          mv "$(find dist/KogniTest-Windows -name '*.msi' | head -1)" "dist/LepszaPamiec-${TAG}-Windows.msi"
+          mv "$(find dist/KogniTest-Windows -name 'KogniTest-Windows-przenosny.zip' | head -1)" "dist/LepszaPamiec-${TAG}-Windows-przenosny.zip"
           ls -la dist
       - uses: softprops/action-gh-release@v2
         with:
-          name: LepszaPamięć ${{ github.ref_name }}
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: LepszaPamięć ${{ steps.ver.outputs.tag }}
           body_path: RELEASE_NOTES.md
           files: dist/LepszaPamiec-*
