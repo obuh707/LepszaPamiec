@@ -209,7 +209,7 @@ private fun LifestyleCard(storage: Storage, today: Long) {
         ChoiceRow("Ruch (spacer, ćwiczenia)", listOf(0, 15, 30, 60), l.move ?: -1, { if (it == 60) "60+ min" else "$it min" }) {
             save(l.copy(move = it))
         }
-        ChoiceRow("Spotkanie lub rozmowa z kimś bliskim", listOf(true, false), l.social, { if (it) "Tak" else "Nie" }) {
+        ChoiceRow("Spotkanie lub rozmowa z kimś bliskim", listOf(true, false), l.social, { if (it == true) "Tak" else "Nie" }) {
             save(l.copy(social = it))
         }
         ChoiceRow("Stres (1 – spokój, 5 – duży)", listOf(1, 2, 3, 4, 5), l.stress ?: -1, { "$it" }) { save(l.copy(stress = it)) }

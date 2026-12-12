@@ -824,7 +824,7 @@ fun WhatChangedExercise(onDone: (ExerciseResult) -> Unit) {
             if (stage == 4) round.answerCells.forEach { put(it, Palette.Good.copy(alpha = 0.6f)) }
         }
         GridView(3, board, colors, onCellClick = if (stage == 3 && round.kind != ChangeKind.MISSING) {
-            { c -> if (c in board && c !in tapped) tapped.add(c) }
+            { c: Int -> if (c in board && c !in tapped) tapped.add(c) }
         } else {
             null
         })
