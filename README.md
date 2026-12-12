@@ -130,3 +130,18 @@ Dane zapisują się w `%APPDATA%\KogniTest`.
 
 To aplikacja treningowa, nie narzędzie diagnostyczne. Jeśli niepokoją Cię problemy z pamięcią,
 porozmawiaj z lekarzem.
+
+## Podpis aplikacji (Android)
+
+APK z GitHub Actions jest podpisywany stałym kluczem z sekretów repozytorium – dzięki temu nowe wersje instalują się
+na poprzednie bez utraty danych. Sekrety (Settings → Secrets and variables → Actions):
+
+| Sekret | Zawartość |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | plik klucza `.jks` zakodowany w base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | hasło do pliku klucza |
+| `ANDROID_KEY_ALIAS` | alias klucza (np. `lepszapamiec`) |
+| `ANDROID_KEY_PASSWORD` | hasło klucza (przy formacie PKCS12 – to samo co wyżej) |
+
+Bez sekretów workflow buduje wersję debug z jednorazowym kluczem. **Plik klucza i hasła przechowuj bezpiecznie
+w kopii zapasowej** – bez nich nie da się wydać aktualizacji, którą telefon przyjmie na starą wersję.
