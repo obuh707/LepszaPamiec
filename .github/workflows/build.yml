@@ -60,9 +60,11 @@ jobs:
           path: dist
       - name: Nazwy plików
         run: |
-          mv dist/KogniTest-Android/*.apk "dist/LepszaPamiec-${GITHUB_REF_NAME}.apk"
-          mv dist/KogniTest-Windows/*.msi "dist/LepszaPamiec-${GITHUB_REF_NAME}-Windows.msi"
-          mv dist/KogniTest-Windows/KogniTest-Windows-przenosny.zip "dist/LepszaPamiec-${GITHUB_REF_NAME}-Windows-przenosny.zip"
+          # artefakty zachowują podfoldery (np. desktop/build/...), więc pliki wyszukujemy
+          mv "$(find dist/KogniTest-Android -name '*.apk' | head -1)" "dist/LepszaPamiec-${GITHUB_REF_NAME}.apk"
+          mv "$(find dist/KogniTest-Windows -name '*.msi' | head -1)" "dist/LepszaPamiec-${GITHUB_REF_NAME}-Windows.msi"
+          mv "$(find dist/KogniTest-Windows -name 'KogniTest-Windows-przenosny.zip' | head -1)" "dist/LepszaPamiec-${GITHUB_REF_NAME}-Windows-przenosny.zip"
+          ls -la dist
       - uses: softprops/action-gh-release@v2
         with:
           name: LepszaPamięć ${{ github.ref_name }}
