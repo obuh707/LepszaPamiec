@@ -21,6 +21,13 @@ Aplikacja do samodzielnego treningu pamięci. Każdy trening: **zapamiętanie �
 | Obrazy abstrakcyjne | kolejność wzorów | układasz wzory po kolei |
 | Hasła | losowe hasło | wpisujesz dokładnie, z wielkością liter |
 | Kontakty | imię + numer telefonu | podajesz numer |
+| Fakty o osobie | zmyślona biografia (miasto, rok, zawód, hobby…) z pytaniem „dlaczego?” | pytania o szczegóły |
+| Trasa | droga na planszy 5×5 | odtwarzasz ją krok po kroku na pustej planszy |
+| Trudne słowa | rzadkie słowo – znaczenie | widzisz znaczenie, podajesz słowo |
+| Tekst dosłownie | wiersz z domeny publicznej / przysłowia, z „zanikającymi słowami” | mówisz lub wpisujesz tekst, ocena słowo po słowie |
+| Polecenia ze słuchu | lektor czyta kilka poleceń | wymieniasz polecenia |
+| Szczegóły obrazka | scena z emoji | „Ile było drzew?”, „Co było w prawym górnym rogu?” |
+| Słowa z kategorii | słowa z kilku kategorii, wymieszane | swobodnie, potem z podpowiedziami |
 
 Odpowiedzi tekstowe głosem (rozpoznawanie mowy po polsku) albo z klawiatury. Ocena automatyczna,
 odporna na odmianę i polskie znaki („Sandomierz” = „w Sandomierzu”, „we wtorek” = „wtorek”, „wpół do 11” = 10:30),
@@ -43,22 +50,38 @@ z możliwością ręcznej korekty przy tekście, parach i planie.
 
 - **Automatyczny poziom trudności** – osobno dla każdego rodzaju: komplet → poziom w górę, poniżej połowy → w dół.
   Można wyłączyć i ustawić liczbę słów / czas ręcznie.
+- **Podpowiedzi przy przypominaniu słów** – po swobodnym przypominaniu: kategorie, potem pierwsze litery;
+  wynik główny liczy się bez podpowiedzi, dodatkowe trafienia są pokazane osobno.
+- **„Ile zapamiętałeś/aś?”** – przed sprawdzeniem przewidujesz wynik; Statystyki pokazują, czy się przeceniasz.
+- **„Dlaczego?” i pierwsze litery (akronim)** – opcjonalne podpowiedzi przy zapamiętywaniu list.
 - **Test rozpoznawania** po słowach – z dwukrotnie dłuższej listy zaznaczasz słowa, które były do zapamiętania.
 - **Odroczone przypomnienie** – po 1 h / 3 h / następnego dnia powiadomienie: „Ile pamiętasz z ostatniego treningu?”.
   Ten sam materiał bez ponownej nauki; wynik zestawiony z wynikiem „od razu”. Czekające przypomnienie widać też na ekranie głównym.
 - **Ćwiczenia przerywnikowe** (wybór w ustawieniach): łączenie 1‑A‑2‑B, czujność, odejmowanie w pamięci,
   powtarzanie cyfr, fluencja słowna (głosem), zmienne litery (głosem), drabinka liczbowa, cel liczbowy,
-  brakująca liczba w ciągu, mini sudoku, „zła nazwa”.
+  brakująca liczba w ciągu, mini sudoku, „zła nazwa”, fluencja kategorii, tabela Schultego, Stroop, strzałki,
+  ostatnie słowa zdań, walizka, Simon, pary (memory), „co się zmieniło?”, dual n-back, szybkie oko (pole widzenia),
+  słowa na litery imienia, alfabet wspak, literowanie wspak, liczenie na głos, szybkie działania, bieżący rachunek,
+  trzy słowa – jedno wspólne, zagadki z haczykiem. Nowe ćwiczenia są domyślnie włączone.
 - **🎤 Mówienie** – wypowiedź według schematu (Co? → I co z tego? → Co dalej?, Problem → Rozwiązanie → Korzyść,
   toast, informacja zwrotna, przeprosiny) z 15 s na przygotowanie i 60 s mówienia; opowieść według szkieletu
-  z wplecionymi słowami; streszczenie w jednym zdaniu; parafraza ze słuchu; „zła nazwa”. Aplikacja liczy słowa,
+  z wplecionymi słowami; streszczenie w jednym zdaniu; parafraza ze słuchu; „zła nazwa”; wyjaśnij komuś;
+  nietypowe zastosowania; wspomnienia. Aplikacja liczy słowa,
   tempo (słowa/min) i wtrącenia („yyy”, „jakby”, „po prostu”…).
-- **🧩 Łamigłówki** – drabinki liczbowe, cel liczbowy, brakująca liczba, sudoku 4×4 i 6×6.
-- **🧘 Oddech i ruch** – oddech 4–8 z animowanym kołem i minuta ćwiczeń naprzemiennych; oba można włączyć
-  na początku każdego treningu.
+- **🧩 Łamigłówki i ćwiczenia** – drabinki liczbowe, cel liczbowy, brakująca liczba, sudoku 4×4 i 6×6 oraz wszystkie
+  nowe ćwiczenia uwagi i pamięci roboczej do uruchomienia osobno.
+- **🧘 Oddech i ruch** – oddech 4–8, oddech 6 na minutę (5 s / 5 s), liczenie oddechów do 10, 10 minut skupienia
+  z dziennikiem rozproszeń, minuta ćwiczeń naprzemiennych.
+- **📔 Dziennik** – wieczorem 3 rzeczy z dnia, następnego dnia i po tygodniu test „co pamiętasz?”; codzienny zapis snu,
+  ruchu, spotkań i stresu (Statystyki pokazują ich związek z wynikami).
+- **📚 Fiszki i quizy** – pudełka Leitnera (słówka, trudne słowa, obrazy GSP, „dziesiątka” i zakładki godzinowe),
+  quiz „Którą technikę wybrać?” i „Fakt czy mit?”.
+- **🩺 Test kontrolny** – raz w miesiącu ta sama procedura (10 słów od razu i po kilku minutach, cyfry, odejmowanie
+  po 7, zwierzęta w minutę), niezależna od codziennych ćwiczeń – pokazuje prawdziwy trend.
 - **☀️ Wyzwanie dnia** – codziennie inny drobny nawyk sprzyjający pamięci, z serią dni.
-- **📝 Refleksja i 📊 Statystyki** – po treningu wybierasz technikę i poziom energii; statystyki pokazują średnie
-  wyniki wg techniki, pory dnia, energii i rodzaju materiału oraz wnioski, co działa najlepiej.
+- **📝 Refleksja i 📊 Statystyki** – po treningu wybierasz technikę, poziom energii i wyrazistość wyobrażeń; statystyki
+  pokazują średnie wyniki wg techniki, pory dnia, energii, wyrazistości, snu, ruchu i stresu, trafność przewidywań
+  oraz licznik godzin ćwiczeń (cel: ok. 15 h w 8 tygodni).
 - Historia, wykres postępu, seria dni, wskazówki technik zapamiętywania. Dane zostają na telefonie.
 
 ## Budowanie
