@@ -401,6 +401,27 @@ fun PuzzlesScreen(onBack: () -> Unit) {
         PuzzleItem("🔢", "Brakująca liczba", "Znajdź regułę ciągu") { SeriesExercise(it) },
         PuzzleItem("🧩", "Sudoku 4×4", "Na rozgrzewkę") { SudokuExercise(4, it) },
         PuzzleItem("🧩", "Sudoku 6×6", "Większe wyzwanie") { SudokuExercise(6, it) },
+        PuzzleItem("🔢", "Tabela Schultego", "Liczby 1–25 po kolei, na czas – uwaga i pole widzenia") { SchulteExercise(it) },
+        PuzzleItem("🔴", "Tabela Schultego – trudna", "Czarne rosnąco na zmianę z czerwonymi malejąco") { SchulteExercise(it, hard = true) },
+        PuzzleItem("🎨", "Kolor, nie słowo (Stroop)", "Wskaż kolor liter, a nie napisane słowo") { StroopExercise(it) },
+        PuzzleItem("➡️", "Strzałki", "Reaguj tylko na środkową strzałkę") { FlankerExercise(it) },
+        PuzzleItem("👁️", "Szybkie oko", "Pojazd w środku i piesek na obrzeżu – na ułamek sekundy") { FieldOfViewExercise(it) },
+        PuzzleItem("👁️", "Szybkie oko – z rozpraszaczami", "To samo, ale z trójkątami dookoła") { FieldOfViewExercise(it, distractors = true) },
+        PuzzleItem("🧠", "Dual n-back", "Miejsce i litera sprzed n kroków – trening pamięci roboczej") { NBackExercise(it) },
+        PuzzleItem("📝", "Ostatnie słowa zdań", "Oceniaj zdania i pamiętaj ich ostatnie słowa") { ReadingSpanExercise(it, listOf(2, 3, 4, 5)) },
+        PuzzleItem("🧳", "Walizka", "Coraz dłuższa lista przedmiotów do powtórzenia") { SequenceGrowExercise(it, simon = false) },
+        PuzzleItem("🟥", "Simon", "Powtórz coraz dłuższą sekwencję kolorów") { SequenceGrowExercise(it, simon = true) },
+        PuzzleItem("🃏", "Pary (memory)", "Znajdź pary w jak najmniejszej liczbie ruchów") { MemoryPairsExercise(it, pairs = 8) },
+        PuzzleItem("🔍", "Co się zmieniło?", "Co zniknęło, co nowego, co zamieniło się miejscami") { WhatChangedExercise(it) },
+        PuzzleItem("🔤", "Alfabet wspak", "Alfabet od końca i liczby w kolejności alfabetycznej") { AlphabetBackExercise(it) },
+        PuzzleItem("↩️", "Literowanie wspak", "Zapamiętaj słowo i wpisz je od tyłu") { SpellBackExercise(it) },
+        PuzzleItem("🗣️", "Słowa na litery imienia", "Po trzy słowa na każdą literę") { NameLettersExercise(it) },
+        PuzzleItem("🍎", "Fluencja kategorii", "Minuta słów z jednej kategorii") { FluencyExercise(it, category = remember { FLUENCY_CATEGORIES.random() }) },
+        PuzzleItem("📣", "Liczenie na głos", "Od 1 do 50 jak najszybciej") { CountAloudExercise(it) },
+        PuzzleItem("⚡", "Szybkie działania", "20 prostych działań na czas") { SpeedMathExercise(it) },
+        PuzzleItem("🛒", "Bieżący rachunek", "Sumuj ceny zakupów w pamięci") { RunningTotalExercise(it) },
+        PuzzleItem("🔗", "Trzy słowa – jedno wspólne", "Znajdź słowo pasujące do trzech") { RemoteAssocExercise(it) },
+        PuzzleItem("💡", "Zagadki z haczykiem", "Zakwestionuj pierwsze skojarzenie") { RiddlesExercise(it) },
     )
     var active by remember { mutableIntStateOf(-1) }
     var result by remember { mutableStateOf<ExerciseResult?>(null) }
@@ -423,7 +444,12 @@ fun PuzzlesScreen(onBack: () -> Unit) {
         return
     }
 
-    HubList("🧩 Łamigłówki", "Ćwiczenia z myślenia liczbowego i logicznego. Każde zajmuje 1–3 minuty.", onBack) {
+    HubList(
+        "🧩 Łamigłówki i ćwiczenia",
+        "Myślenie liczbowe i logiczne, uwaga, szybkość i pamięć robocza. Każde ćwiczenie zajmuje 1–3 minuty. " +
+            "Wszystkie (poza drabinkami i sudoku 6×6) mogą też wypaść jako przerywnik w treningu.",
+        onBack,
+    ) {
         items.forEachIndexed { i, item ->
             HubCard(item.emoji, item.title, item.description) {
                 result = null

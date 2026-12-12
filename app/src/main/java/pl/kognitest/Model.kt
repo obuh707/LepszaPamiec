@@ -374,6 +374,11 @@ interface KeyValueStore {
     }
 }
 
+/** Ćwiczenia z pierwszej wersji – pozostałe są „nowe” dla starszych zapisów ustawień. */
+private val LEGACY_EXERCISES = setOf(
+    "TRAIL", "VIGILANCE", "SUBTRACTION", "DIGITS", "FLUENCY", "LETTERS", "LADDER", "TARGET", "SERIES", "SUDOKU", "WRONGNAME",
+)
+
 class Storage(private val prefs: KeyValueStore) {
 
     private fun readArray(): JSONArray =
@@ -428,6 +433,11 @@ class Storage(private val prefs: KeyValueStore) {
             ?.mapNotNull { n -> Exercise.entries.firstOrNull { it.name == n } }
             ?.toSet()
             ?.ifEmpty { null }
+            ?.let { saved ->
+                // nowe ćwiczenia (dodane po zapisaniu ustawień) są domyślnie włączone
+                val known = prefs.getString("exercisesKnown", null)?.split(",")?.toSet() ?: LEGACY_EXERCISES
+                saved + Exercise.entries.filter { it.name !in known }
+            }
             ?: Exercise.entries.toSet()
         val contents = prefs.getString("contents", null)
             ?.split(",")
@@ -479,6 +489,7 @@ class Storage(private val prefs: KeyValueStore) {
             .putInt("memorizeSeconds", s.memorizeSeconds)
             .putInt("storySeconds", s.storySeconds)
             .putString("exercises", s.exercises.joinToString(",") { it.name })
+            .putString("exercisesKnown", Exercise.entries.joinToString(",") { it.name })
             .putString("lociPlaces", JSONArray(s.lociPlaces).toString())
             .putBoolean("useLoci", s.useLoci)
             .putString("digitImages", JSONArray(s.digitImages).toString())

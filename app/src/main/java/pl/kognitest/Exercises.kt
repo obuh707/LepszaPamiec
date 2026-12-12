@@ -70,6 +70,25 @@ enum class Exercise(val title: String) {
     SERIES("Brakująca liczba"),
     SUDOKU("Mini sudoku"),
     WRONGNAME("Zła nazwa"),
+    CATEGORY("Fluencja kategorii"),
+    SCHULTE("Tabela Schultego"),
+    STROOP("Kolor, nie słowo (Stroop)"),
+    FLANKER("Strzałki"),
+    SPAN("Ostatnie słowa zdań"),
+    SUITCASE("Walizka"),
+    SIMON("Simon – kolorowe pola"),
+    PAIRS_GAME("Pary (memory)"),
+    CHANGES("Co się zmieniło?"),
+    NBACK("Dual n-back"),
+    FIELD("Szybkie oko"),
+    NAME_LETTERS("Słowa na litery imienia"),
+    ALPHA("Alfabet wspak"),
+    SPELL_BACK("Literowanie wspak"),
+    COUNT_ALOUD("Liczenie na głos"),
+    SPEED_MATH("Szybkie działania"),
+    RUNNING_TOTAL("Bieżący rachunek"),
+    REMOTE("Trzy słowa – jedno wspólne"),
+    RIDDLES("Zagadki z haczykiem"),
 }
 
 /** Losuje ćwiczenie spośród włączonych w ustawieniach, w miarę możliwości inne niż ostatnio. */
@@ -105,6 +124,25 @@ fun ExerciseHost(exercise: Exercise, onDone: (ExerciseResult) -> Unit) {
         Exercise.SERIES -> SeriesExercise(onDone)
         Exercise.SUDOKU -> SudokuExercise(4, onDone)
         Exercise.WRONGNAME -> WrongNameExercise(onDone)
+        Exercise.CATEGORY -> FluencyExercise(onDone, category = remember { FLUENCY_CATEGORIES.random() })
+        Exercise.SCHULTE -> SchulteExercise(onDone)
+        Exercise.STROOP -> StroopExercise(onDone)
+        Exercise.FLANKER -> FlankerExercise(onDone)
+        Exercise.SPAN -> ReadingSpanExercise(onDone)
+        Exercise.SUITCASE -> SequenceGrowExercise(onDone, simon = false)
+        Exercise.SIMON -> SequenceGrowExercise(onDone, simon = true)
+        Exercise.PAIRS_GAME -> MemoryPairsExercise(onDone)
+        Exercise.CHANGES -> WhatChangedExercise(onDone)
+        Exercise.NBACK -> NBackExercise(onDone, fixedN = 1)
+        Exercise.FIELD -> FieldOfViewExercise(onDone)
+        Exercise.NAME_LETTERS -> NameLettersExercise(onDone)
+        Exercise.ALPHA -> AlphabetBackExercise(onDone)
+        Exercise.SPELL_BACK -> SpellBackExercise(onDone)
+        Exercise.COUNT_ALOUD -> CountAloudExercise(onDone)
+        Exercise.SPEED_MATH -> SpeedMathExercise(onDone)
+        Exercise.RUNNING_TOTAL -> RunningTotalExercise(onDone)
+        Exercise.REMOTE -> RemoteAssocExercise(onDone)
+        Exercise.RIDDLES -> RiddlesExercise(onDone)
     }
 }
 
@@ -475,8 +513,11 @@ fun DigitsExercise(onDone: (ExerciseResult) -> Unit) {
 // ---------------------------------------------------------------------------
 
 @Composable
-fun FluencyExercise(onDone: (ExerciseResult) -> Unit) {
+fun FluencyExercise(onDone: (ExerciseResult) -> Unit, category: String? = null) {
     val letter = remember { "PKSMBDTG".random().toString() }
+    val id = if (category != null) "CATEGORY" else "FLUENCY"
+    val exTitle = if (category != null) Exercise.CATEGORY.title else Exercise.FLUENCY.title
+    val what = category?.let { "kategoria: $it" } ?: "litera: $letter"
     var left by remember { mutableIntStateOf(60) }
     var running by remember { mutableStateOf(false) }
     val words = remember { mutableStateListOf<String>() }
@@ -496,8 +537,8 @@ fun FluencyExercise(onDone: (ExerciseResult) -> Unit) {
         val w = raw.lowercase().trim { !it.isLetter() }
         if (w.isEmpty()) return null
         val reason = when {
-            w.length < 2 -> "za krótkie"
-            !normalizeWord(w).startsWith(normalizeWord(letter)) -> "nie zaczyna się na $letter"
+            w.length < (if (category != null) 3 else 2) -> "za krótkie"
+            category == null && !normalizeWord(w).startsWith(normalizeWord(letter)) -> "nie zaczyna się na $letter"
             words.any { normalizeWord(it) == normalizeWord(w) } -> "już było"
             else -> null
         }
@@ -542,14 +583,18 @@ fun FluencyExercise(onDone: (ExerciseResult) -> Unit) {
     }
 
     StepScaffold(
-        step = exStep(), header = exHeader(), title = Exercise.FLUENCY.title,
+        step = exStep(), header = exHeader(), title = exTitle,
         instruction = dontRehearse() + "Przez minutę " +
             (if (voiceMode) "mów na głos, wyraźnie i z krótkimi przerwami, " else "wpisuj ") +
-            "jak najwięcej różnych słów na literę $letter (bez imion i nazw miejsc).",
+            (if (category != null) {
+                "jak najwięcej różnych słów z kategorii: ${category.uppercase()}. Słowa spoza kategorii usuń przyciskiem."
+            } else {
+                "jak najwięcej różnych słów na literę $letter (bez imion i nazw miejsc)."
+            }),
         onNext = {
             onDone(
                 ExerciseResult(
-                    "FLUENCY", "${Exercise.FLUENCY.title} ($letter)", min(words.size, 15), 15,
+                    id, "$exTitle (${category ?: letter})", min(words.size, 15), 15,
                     "słów: ${words.size} (${if (voiceMode) "głosem" else "klawiaturą"})" +
                         if (rejected.isNotEmpty()) "; odrzucone: ${rejected.joinToString(", ")}" else "",
                 )
@@ -563,7 +608,7 @@ fun FluencyExercise(onDone: (ExerciseResult) -> Unit) {
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
         Text(
-            "Litera: $letter · słów: ${words.size}",
+            "${what.replaceFirstChar { it.uppercase() }} · słów: ${words.size}",
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
@@ -604,7 +649,7 @@ fun FluencyExercise(onDone: (ExerciseResult) -> Unit) {
                 value = input,
                 onValueChange = { input = it.replace("\n", "") },
                 enabled = running,
-                label = { Text(if (voiceMode) "Dopisz ręcznie (opcjonalnie)" else "Słowo na $letter") },
+                label = { Text(if (voiceMode) "Dopisz ręcznie (opcjonalnie)" else if (category != null) "Słowo" else "Słowo na $letter") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = {
@@ -618,7 +663,17 @@ fun FluencyExercise(onDone: (ExerciseResult) -> Unit) {
             Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
         Spacer(Modifier.height(8.dp))
-        Text(words.joinToString(", "), style = MaterialTheme.typography.titleMedium)
+        if (category != null && finished) {
+            Text("Usuń słowa spoza kategorii:", style = MaterialTheme.typography.bodyMedium)
+            words.toList().forEachIndexed { i, w ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(w, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { words.removeAt(i) }) { Text("Usuń") }
+                }
+            }
+        } else {
+            Text(words.joinToString(", "), style = MaterialTheme.typography.titleMedium)
+        }
         if (words.isNotEmpty() && (running || finished)) {
             TextButton(onClick = { words.removeAt(words.lastIndex) }) {
                 Text("Cofnij ostatnie słowo (np. źle rozpoznane)")
