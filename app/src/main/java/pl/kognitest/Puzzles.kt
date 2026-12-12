@@ -393,7 +393,7 @@ private data class PuzzleItem(
 )
 
 @Composable
-fun PuzzlesScreen(onBack: () -> Unit) {
+fun PuzzlesScreen(storage: Storage, onBack: () -> Unit) {
     val items = listOf(
         PuzzleItem("🪜", "Drabinka liczbowa", "Działania w pamięci – łatwa") { LadderExercise(it) },
         PuzzleItem("🪜", "Drabinka liczbowa – trudna", "Większe liczby, kwadraty") { LadderExercise(it, hard = true) },
@@ -425,6 +425,7 @@ fun PuzzlesScreen(onBack: () -> Unit) {
     )
     var active by remember { mutableIntStateOf(-1) }
     var result by remember { mutableStateOf<ExerciseResult?>(null) }
+    var startedAt by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     BackHandler { if (active >= 0) active = -1 else onBack() }
 
     if (active >= 0) {
@@ -432,7 +433,11 @@ fun PuzzlesScreen(onBack: () -> Unit) {
             androidx.compose.runtime.key(active, result == null) {
                 val r = result
                 if (r == null) {
-                    items[active].screen { res -> result = res }
+                    LaunchedEffect(Unit) { startedAt = System.currentTimeMillis() }
+                    items[active].screen { res ->
+                        storage.addPractice(((System.currentTimeMillis() - startedAt) / 1000).toInt())
+                        result = res
+                    }
                 } else {
                     ExerciseResultView(r, onAgain = { result = null }, onBack = {
                         result = null

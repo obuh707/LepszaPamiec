@@ -100,4 +100,11 @@ val Content.emoji: String
         Content.PASSWORD -> "🔐"
         Content.CONTACTS -> "📞"
         Content.MYLIST -> "🛒"
+        Content.FACTS -> "🪪"
+        Content.ROUTE -> "🧭"
+        Content.RARE -> "📚"
+        Content.VERBATIM -> "✍️"
+        Content.COMMANDS -> "🗣️"
+        Content.SCENE -> "🏞️"
+        Content.CATWORDS -> "🗂️"
     }

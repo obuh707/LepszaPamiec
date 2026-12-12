@@ -282,7 +282,10 @@ fun MemorizeFor(
                 "Za chwilę słowa znikną. Po krótkim ćwiczeniu poprosimy Cię o ich przypomnienie – w dowolnej kolejności."
             },
             seconds = seconds, nextLabel = "Zapamiętałem/am – dalej", onDone = onDone, step = step, header = header,
-        ) { if (loci.isNotEmpty()) LociLines(material.words, loci) else NumberedLines(material.words) }
+        ) {
+            ListExtras(material.words, settings)
+            if (loci.isNotEmpty()) LociLines(material.words, loci) else NumberedLines(material.words)
+        }
 
         is Material.Order -> TimedMemorize(
             title = "Zapamiętaj kolejność",
@@ -293,7 +296,10 @@ fun MemorizeFor(
                     "Pomaga historyjka, w której każde słowo wynika z poprzedniego."
             },
             seconds = seconds, nextLabel = "Zapamiętałem/am – dalej", onDone = onDone, step = step, header = header,
-        ) { if (loci.isNotEmpty()) LociLines(material.sequence, loci) else NumberedLines(material.sequence) }
+        ) {
+            ListExtras(material.sequence, settings)
+            if (loci.isNotEmpty()) LociLines(material.sequence, loci) else NumberedLines(material.sequence)
+        }
 
         is Material.Text -> {
             val story = storyById(material.storyId)
@@ -441,7 +447,59 @@ fun MemorizeFor(
                 "Zamień każdą pozycję w obraz i połącz je w jedną historyjkę."
             },
             seconds = seconds, nextLabel = "Zapamiętałem/am – dalej", onDone = onDone, step = step, header = header,
-        ) { if (loci.isNotEmpty()) LociLines(material.items, loci) else NumberedLines(material.items) }
+        ) {
+            ListExtras(material.items, settings)
+            if (loci.isNotEmpty()) LociLines(material.items, loci) else NumberedLines(material.items)
+        }
+
+        is Material.Facts -> TimedMemorize(
+            title = "Poznaj: ${material.name}",
+            instruction = "Przeczytaj fakty o tej osobie. Przy każdym zapytaj siebie „Dlaczego tak może być?” i wymyśl krótkie " +
+                "uzasadnienie (np. urodziła się w Gdańsku, więc pewnie lubi morze) – to wiąże nowy fakt z tym, co już wiesz.",
+            seconds = seconds, nextLabel = "Zapamiętałem/am – dalej", onDone = onDone, step = step, header = header,
+        ) {
+            material.facts.forEach { f ->
+                Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                    Text(f.statement, style = MaterialTheme.typography.titleLarge)
+                    Text("❓ dlaczego?", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                }
+            }
+        }
+
+        is Material.Route -> TimedMemorize(
+            title = "Zapamiętaj trasę",
+            instruction = "Prześledź trasę od zielonego kółka (start) do czerwonego (meta) i opowiedz ją sobie: „dwa w prawo, " +
+                "w dół, w lewo…”. Potem odtworzysz ją na pustej planszy.",
+            seconds = seconds, nextLabel = "Zapamiętałem/am – dalej", onDone = onDone, step = step, header = header,
+        ) { RouteBoard(material.path, material.path.size) }
+
+        is Material.Rare -> TimedMemorize(
+            title = "Zapamiętaj ${plural(material.pairs.size, "słowo", "słowa", "słów")}",
+            instruction = "Zapamiętaj, co znaczą te słowa. Rozbij słowo na znajome części albo skojarz z podobnie brzmiącym " +
+                "(„sybaryta” – sybaryta wyleguje się na sofie). Potem zobaczysz znaczenie i podasz słowo.",
+            seconds = seconds, nextLabel = "Zapamiętałem/am – dalej", onDone = onDone, step = step, header = header,
+        ) { PairLines(material.pairs) }
+
+        is Material.Verbatim -> VerbatimMemorize(verbatimById(material.textId), seconds, step, header, onDone)
+
+        is Material.Commands -> CommandsMemorizeScreen(material.items, if (step <= 0) 0 else 1, header, onDone)
+
+        is Material.Scene -> TimedMemorize(
+            title = "Przyjrzyj się obrazkowi",
+            instruction = "Zapamiętaj jak najwięcej szczegółów: co gdzie jest, ile czego jest, co stoi obok czego. " +
+                "Opisz sobie obrazek w myślach, rząd po rzędzie. Potem odpowiesz na pytania.",
+            seconds = seconds, nextLabel = "Zapamiętałem/am – dalej", onDone = onDone, step = step, header = header,
+        ) { SceneView(material.cells) }
+
+        is Material.CatWords -> TimedMemorize(
+            title = "Zapamiętaj ${plural(material.words.size, "słowo", "słowa", "słów")}",
+            instruction = "Słowa należą do kilku kategorii. Pogrupuj je w myślach (np. trzy owoce, trzy narzędzia) – grupy " +
+                "ułatwiają przypominanie.",
+            seconds = seconds, nextLabel = "Zapamiętałem/am – dalej", onDone = onDone, step = step, header = header,
+        ) {
+            ListExtras(material.words, settings)
+            NumberedLines(material.words)
+        }
 
         is Material.Faces -> TimedMemorize(
             title = "Zapamiętaj imiona",
@@ -462,6 +520,19 @@ fun MemorizeFor(
                 }
             }
         }
+    }
+}
+
+/** Dodatki przy listach: pytanie „Dlaczego?” i pierwsze litery (akronim) – według ustawień. */
+@Composable
+private fun ListExtras(items: List<String>, settings: Settings) {
+    if (settings.askWhy) {
+        InstructionCard("❓ Przy każdej pozycji zapytaj siebie: po co mi to? dlaczego to jest na liście? Wymyśl krótką odpowiedź – nawet zmyśloną.")
+        Spacer(Modifier.height(8.dp))
+    }
+    if (settings.showAcronym && items.size >= 3) {
+        AcronymBox(items)
+        Spacer(Modifier.height(8.dp))
     }
 }
 

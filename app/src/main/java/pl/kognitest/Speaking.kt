@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-private enum class SpeakMode { MENU, STRUCTURE, SPINE, SENTENCE, PARAPHRASE, WRONGNAME }
+private enum class SpeakMode { MENU, STRUCTURE, SPINE, SENTENCE, PARAPHRASE, WRONGNAME, TEACH, USES, MEMORIES }
 
 @Composable
 fun SpeakingScreen(storage: Storage, onBack: () -> Unit) {
@@ -82,6 +82,9 @@ fun SpeakingScreen(storage: Storage, onBack: () -> Unit) {
                     exResult = null
                     mode = SpeakMode.WRONGNAME
                 }
+                HubCard("👩‍🏫", "Wyjaśnij komuś", "Przeczytaj historyjkę i opowiedz ją tak, by zrozumiało dziecko") { mode = SpeakMode.TEACH }
+                HubCard("🔧", "Nietypowe zastosowania", "Minuta pomysłów: do czego jeszcze może służyć ten przedmiot?") { mode = SpeakMode.USES }
+                HubCard("🕰️", "Wspomnienia", "Pytanie o Twoje życie – opowiedz ze szczegółami") { mode = SpeakMode.MEMORIES }
                 if (history.isNotEmpty()) {
                     SectionCard("Ostatnie wypowiedzi") {
                         history.take(6).forEach { r ->
@@ -101,6 +104,9 @@ fun SpeakingScreen(storage: Storage, onBack: () -> Unit) {
             SpeakMode.SPINE -> StorySpineSpeech(onSave = ::save, onAgain = { run++ }, onBack = back)
             SpeakMode.SENTENCE -> OneSentence(onSave = ::save, onAgain = { run++ }, onBack = back)
             SpeakMode.PARAPHRASE -> Paraphrase(onSave = ::save, onAgain = { run++ }, onBack = back)
+            SpeakMode.TEACH -> TeachBack(onSave = ::save, onAgain = { run++ }, onBack = back)
+            SpeakMode.USES -> AlternativeUses(onSave = ::save, onAgain = { run++ }, onBack = back)
+            SpeakMode.MEMORIES -> Memories(onSave = ::save, onAgain = { run++ }, onBack = back)
             SpeakMode.WRONGNAME -> CompositionLocalProvider(LocalStandalone provides true) {
                 val r = exResult
                 if (r == null) {
@@ -681,5 +687,183 @@ fun WrongNameExercise(onDone: (ExerciseResult) -> Unit) {
             )
             TextButton(onClick = { index++ }) { Text("Pomiń przedmiot") }
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 5. Wyjaśnij komuś (uczenie innych utrwala)
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun TeachBack(onSave: (SpeakingResult) -> Unit, onAgain: () -> Unit, onBack: () -> Unit) {
+    val story = remember { STORY_BANK.random() }
+    var phase by remember { mutableIntStateOf(0) }
+    var transcript by remember { mutableStateOf("") }
+    var spoken by remember { mutableIntStateOf(0) }
+
+    when (phase) {
+        0 -> StepScaffold(
+            step = 0, header = "Wyjaśnij komuś", title = story.title,
+            instruction = "Przeczytaj uważnie. Za chwilę opowiesz to bez kartki komuś, kto nic o tym nie wie – np. " +
+                "wnukowi albo sąsiadce. Uczenie innych to jeden z najlepszych sposobów zapamiętywania.",
+            onNext = { phase = 1 }, nextLabel = "Przeczytałem/am",
+        ) { Text(story.text, style = MaterialTheme.typography.titleLarge.copy(lineHeight = 34.sp)) }
+        1 -> TimedSpeech(
+            header = "Wyjaśnij komuś", title = "Opowiedz własnymi słowami", seconds = 75,
+            hint = {
+                Text(
+                    "Mów prosto, jak do dziecka: kto, gdzie, co się stało, jak się skończyło. Dodaj szczegóły, które pamiętasz.",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            },
+        ) { t, s ->
+            transcript = t
+            spoken = s
+            phase = 2
+        }
+        else -> {
+            val facts = summaryFacts(transcript, story)
+            SpeechSummary(
+                title = "Twoje wyjaśnienie",
+                transcript = transcript, spokenSeconds = spoken,
+                extra = {
+                    Text("Przekazane szczegóły: ${facts.count { it.second }}/${facts.size}", style = MaterialTheme.typography.titleMedium, color = Palette.Gold)
+                    facts.forEach { (f, ok) -> Text((if (ok) "✓ " else "• ") + f, style = MaterialTheme.typography.bodyMedium) }
+                },
+                askRating = true,
+                onFinish = { _ ->
+                    onSave(
+                        SpeakingResult(
+                            System.currentTimeMillis(), "Wyjaśnij komuś", wordCount(transcript),
+                            if (spoken > 0) wordCount(transcript) * 60 / spoken else 0,
+                            countFillers(transcript).values.sum(), facts.count { it.second }, facts.size,
+                        )
+                    )
+                },
+                onAgain = onAgain, onBack = onBack,
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 6. Nietypowe zastosowania (myślenie rozbieżne)
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun AlternativeUses(onSave: (SpeakingResult) -> Unit, onAgain: () -> Unit, onBack: () -> Unit) {
+    val thing = remember { THINGS.random() }
+    var phase by remember { mutableIntStateOf(0) }
+    var ideas by remember { mutableIntStateOf(0) }
+    var transcript by remember { mutableStateOf("") }
+    var spoken by remember { mutableIntStateOf(0) }
+
+    when (phase) {
+        0 -> StepScaffold(
+            step = 0, header = "Nietypowe zastosowania", title = "${thing.emoji} ${thing.name.replaceFirstChar { it.uppercase() }}",
+            instruction = "Przez minutę wymyślaj na głos, do czego JESZCZE może służyć ten przedmiot – im dziwniej, tym lepiej " +
+                "(latarka: wałek do ciasta, miecz świetlny dla wróżek…). Po każdym pomyśle dotknij „+1”.",
+            onNext = { phase = 1 }, nextLabel = "Zaczynam",
+        ) { Text(thing.emoji, fontSize = 110.sp, modifier = Modifier.align(Alignment.CenterHorizontally)) }
+        1 -> TimedSpeech(
+            header = "Nietypowe zastosowania", title = "${thing.emoji} ${thing.name}", seconds = 60,
+            hint = {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Pomysłów: $ideas", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                    Button(onClick = { ideas++ }, modifier = Modifier.height(64.dp)) { Text("+1", fontSize = 26.sp) }
+                }
+            },
+        ) { t, s ->
+            transcript = t
+            spoken = s
+            phase = 2
+        }
+        else -> SpeechSummary(
+            title = "Nietypowe zastosowania: ${thing.name}",
+            transcript = transcript, spokenSeconds = spoken,
+            extra = {
+                Text("Pomysłów: $ideas", style = MaterialTheme.typography.headlineSmall, color = Palette.Gold)
+                Text(
+                    "Dobry wynik to 8–10 pomysłów na minutę. Liczy się ilość i różnorodność – nie oceniaj pomysłów w trakcie.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            askRating = false,
+            onFinish = { _ ->
+                onSave(
+                    SpeakingResult(
+                        System.currentTimeMillis(), "Zastosowania", wordCount(transcript),
+                        if (spoken > 0) wordCount(transcript) * 60 / spoken else 0,
+                        countFillers(transcript).values.sum(), minOf(ideas, 10), 10,
+                    )
+                )
+            },
+            onAgain = onAgain, onBack = onBack,
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 7. Wspomnienia (pamięć autobiograficzna)
+// ---------------------------------------------------------------------------
+
+private val MEMORY_PROMPTS = listOf(
+    "Opowiedz o swoim pierwszym dniu w szkole albo w pierwszej pracy.",
+    "Jaki był najpiękniejszy dzień wakacji, jaki pamiętasz? Gdzie, z kim, co jedliście?",
+    "Opisz mieszkanie albo dom, w którym dorastałeś/aś – pokój po pokoju.",
+    "Kto był dla Ciebie ważnym nauczycielem w życiu i czego Cię nauczył?",
+    "Opowiedz o przyjacielu z dzieciństwa. Co razem robiliście?",
+    "Jaka była najtrudniejsza decyzja, którą podjąłeś/podjęłaś, i co z niej wynikło?",
+    "Opisz ulubioną potrawę z domu rodzinnego: kto ją robił, jak pachniała, przy jakiej okazji.",
+    "Jakiej umiejętności nauczyłeś/aś się, z której jesteś dumny/a? Jak to było?",
+    "Opowiedz o podróży, która zapadła Ci w pamięć.",
+    "Jakie święto lub uroczystość wspominasz najcieplej? Opisz ten dzień.",
+    "Co robiłeś/aś w wolnym czasie, gdy miałeś/aś kilkanaście lat?",
+    "Jaką lekcję życiową uważasz za najważniejszą i skąd się wzięła?",
+    "Opowiedz o zwierzęciu, które było ważne w Twoim życiu.",
+    "Opisz zwykły dzień sprzed 20 lat – od rana do wieczora.",
+    "Jaka piosenka lub film przypomina Ci ważny moment? Opowiedz o nim.",
+)
+
+@Composable
+private fun Memories(onSave: (SpeakingResult) -> Unit, onAgain: () -> Unit, onBack: () -> Unit) {
+    var prompt by remember { mutableStateOf(MEMORY_PROMPTS.random()) }
+    var phase by remember { mutableIntStateOf(0) }
+    var transcript by remember { mutableStateOf("") }
+    var spoken by remember { mutableIntStateOf(0) }
+
+    when (phase) {
+        0 -> StepScaffold(
+            step = 0, header = "Wspomnienia", title = prompt,
+            instruction = "Przez chwilę przypomnij sobie tę sytuację: miejsce, ludzi, kolory, dźwięki, zapachy. Potem opowiedz ją " +
+                "na głos ze szczegółami. Przywoływanie wspomnień ćwiczy pamięć epizodyczną i mowę.",
+            onNext = { phase = 1 }, nextLabel = "Opowiadam",
+        ) {
+            TextButton(onClick = { prompt = MEMORY_PROMPTS.filter { it != prompt }.random() }) { Text("Inne pytanie") }
+        }
+        1 -> TimedSpeech(
+            header = "Wspomnienia", title = prompt, seconds = 90,
+            hint = { Text("Kto? Gdzie? Kiedy? Co widziałeś/aś, słyszałeś/aś, czułeś/aś?", style = MaterialTheme.typography.bodyLarge) },
+        ) { t, s ->
+            transcript = t
+            spoken = s
+            phase = 2
+        }
+        else -> SpeechSummary(
+            title = "Twoje wspomnienie",
+            transcript = transcript, spokenSeconds = spoken,
+            extra = {},
+            askRating = true,
+            onFinish = { rating ->
+                onSave(
+                    SpeakingResult(
+                        System.currentTimeMillis(), "Wspomnienia", wordCount(transcript),
+                        if (spoken > 0) wordCount(transcript) * 60 / spoken else 0,
+                        countFillers(transcript).values.sum(), rating, 5,
+                    )
+                )
+            },
+            onAgain = onAgain, onBack = onBack,
+        )
     }
 }

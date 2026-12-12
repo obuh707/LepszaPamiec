@@ -24,6 +24,13 @@ enum class Content(val label: String, val allowOverride: Boolean, val inRotation
     IMAGES("Obrazy abstrakcyjne", false),
     PASSWORD("Hasła", false),
     CONTACTS("Kontakty", true),
+    FACTS("Fakty o osobie", true),
+    ROUTE("Trasa", false),
+    RARE("Trudne słowa", true),
+    VERBATIM("Tekst dosłownie", false),
+    COMMANDS("Polecenia ze słuchu", false),
+    SCENE("Szczegóły obrazka", true),
+    CATWORDS("Słowa z kategorii", false),
     MYLIST("Moja lista", true, inRotation = false),
 }
 
@@ -48,6 +55,13 @@ sealed interface Material {
     data class Password(val text: String) : Material
     data class Contacts(val people: List<ContactItem>) : Material
     data class MyList(val title: String, val items: List<String>) : Material
+    data class Facts(val name: String, val facts: List<Fact>) : Material
+    data class Route(val path: List<Int>) : Material
+    data class Rare(val pairs: List<PairItem>) : Material
+    data class Verbatim(val textId: String) : Material
+    data class Commands(val items: List<String>) : Material
+    data class Scene(val cells: List<String>, val questions: List<SceneQuestion>) : Material
+    data class CatWords(val words: List<String>, val categories: List<String>) : Material
 }
 
 data class DateItem(val year: Int, val event: String)
@@ -83,6 +97,19 @@ fun Material.toJson(): JSONObject = when (this) {
     is Material.Contacts -> JSONObject().put("type", "contacts")
         .put("people", people.toJsonArray { JSONObject().put("n", it.name).put("p", it.phone) })
     is Material.MyList -> JSONObject().put("type", "mylist").put("title", title).put("items", JSONArray(items))
+    is Material.Facts -> JSONObject().put("type", "facts").put("name", name)
+        .put("facts", facts.toJsonArray {
+            JSONObject().put("s", it.statement).put("q", it.question).put("a", it.answer)
+                .put("acc", JSONArray(it.accepts)).also { o -> it.digits?.let { d -> o.put("d", d) } }
+        })
+    is Material.Route -> JSONObject().put("type", "route").put("path", JSONArray(path))
+    is Material.Rare -> JSONObject().put("type", "rare")
+        .put("pairs", pairs.toJsonArray { JSONObject().put("c", it.cue).put("t", it.target) })
+    is Material.Verbatim -> JSONObject().put("type", "verbatim").put("textId", textId)
+    is Material.Commands -> JSONObject().put("type", "commands").put("items", JSONArray(items))
+    is Material.Scene -> JSONObject().put("type", "scene").put("cells", JSONArray(cells))
+        .put("questions", questions.toJsonArray { JSONObject().put("p", it.prompt).put("e", it.expected).put("acc", JSONArray(it.accepts)) })
+    is Material.CatWords -> JSONObject().put("type", "catwords").put("words", JSONArray(words)).put("cats", JSONArray(categories))
 }
 
 fun materialFromJson(o: JSONObject): Material = when (o.getString("type")) {
@@ -106,6 +133,21 @@ fun materialFromJson(o: JSONObject): Material = when (o.getString("type")) {
     "password" -> Material.Password(o.getString("text"))
     "contacts" -> Material.Contacts(o.getJSONArray("people").objectList().map { ContactItem(it.getString("n"), it.getString("p")) })
     "mylist" -> Material.MyList(o.getString("title"), o.getJSONArray("items").stringList())
+    "facts" -> Material.Facts(
+        o.getString("name"),
+        o.getJSONArray("facts").objectList().map {
+            Fact(it.getString("s"), it.getString("q"), it.getString("a"), it.getJSONArray("acc").stringList(), it.optString("d", "").ifEmpty { null })
+        },
+    )
+    "route" -> Material.Route(o.getJSONArray("path").let { a -> (0 until a.length()).map { a.getInt(it) } })
+    "rare" -> Material.Rare(o.getJSONArray("pairs").objectList().map { PairItem(it.getString("c"), it.getString("t")) })
+    "verbatim" -> Material.Verbatim(o.getString("textId"))
+    "commands" -> Material.Commands(o.getJSONArray("items").stringList())
+    "scene" -> Material.Scene(
+        o.getJSONArray("cells").stringList(),
+        o.getJSONArray("questions").objectList().map { SceneQuestion(it.getString("p"), it.getString("e"), it.getJSONArray("acc").stringList()) },
+    )
+    "catwords" -> Material.CatWords(o.getJSONArray("words").stringList(), o.getJSONArray("cats").stringList())
     else -> Material.Order(o.getJSONArray("sequence").stringList())
 }
 
@@ -174,6 +216,13 @@ object Levels {
     private val PASSWORD = listOf(4, 5, 6, 7, 8, 10, 12).map { Params(it, 10 + it * 4) }
     private val CONTACTS = (1..5).map { Params(it, it * 20) }
     private val MYLIST = listOf(Params(10, 60))
+    private val FACTS = (4..10).map { Params(it, it * 8) }
+    private val ROUTE = listOf(4, 5, 6, 7, 8, 9, 10, 12).map { Params(it, 4 + it * 2) }
+    private val RARE = (3..8).map { Params(it, it * 10) }
+    private val VERBATIM = listOf(Params(2, 60), Params(3, 75), Params(3, 60), Params(4, 90), Params(4, 70), Params(4, 55))
+    private val COMMANDS = (2..8).map { Params(it, 0) }
+    private val SCENE = listOf(Params(3, 25), Params(4, 20), Params(5, 20), Params(5, 15), Params(6, 15), Params(7, 12))
+    private val CATWORDS = listOf(6, 8, 9, 10, 12, 14, 16).map { Params(it, 10 + it * 3) }
 
     private fun table(c: Content) = when (c) {
         Content.WORDS -> WORDS
@@ -192,6 +241,13 @@ object Levels {
         Content.PASSWORD -> PASSWORD
         Content.CONTACTS -> CONTACTS
         Content.MYLIST -> MYLIST
+        Content.FACTS -> FACTS
+        Content.ROUTE -> ROUTE
+        Content.RARE -> RARE
+        Content.VERBATIM -> VERBATIM
+        Content.COMMANDS -> COMMANDS
+        Content.SCENE -> SCENE
+        Content.CATWORDS -> CATWORDS
     }
 
     fun max(c: Content) = table(c).size
@@ -214,6 +270,13 @@ object Levels {
         Content.PASSWORD -> 2 // 5 znaków
         Content.CONTACTS -> 1 // 1 numer
         Content.MYLIST -> 1
+        Content.FACTS -> 2 // 5 faktów
+        Content.ROUTE -> 2 // 5 kroków
+        Content.RARE -> 1 // 3 słowa
+        Content.VERBATIM -> 1
+        Content.COMMANDS -> 2 // 3 polecenia
+        Content.SCENE -> 1
+        Content.CATWORDS -> 2 // 8 słów
     }
 
     fun params(c: Content, level: Int) = table(c)[level.coerceIn(1, max(c)) - 1]
@@ -241,6 +304,13 @@ object Levels {
         Content.PASSWORD -> "${plural(p.count, "znak", "znaki", "znaków")}, ${p.seconds} s"
         Content.CONTACTS -> "${plural(p.count, "numer", "numery", "numerów")}, ${p.seconds} s"
         Content.MYLIST -> "własna lista"
+        Content.FACTS -> "${plural(p.count, "fakt", "fakty", "faktów")}, ${p.seconds} s"
+        Content.ROUTE -> "${plural(p.count, "krok", "kroki", "kroków")}, ${p.seconds} s"
+        Content.RARE -> "${plural(p.count, "słowo", "słowa", "słów")}, ${p.seconds} s"
+        Content.VERBATIM -> "do ${plural(p.count, "wersu", "wersów", "wersów")}, ${p.seconds} s"
+        Content.COMMANDS -> plural(p.count, "polecenie", "polecenia", "poleceń") + " ze słuchu"
+        Content.SCENE -> "${plural(p.count, "pytanie", "pytania", "pytań")}, ${p.seconds} s"
+        Content.CATWORDS -> "${plural(p.count, "słowo", "słowa", "słów")}, ${p.seconds} s"
     }
 }
 
@@ -287,6 +357,13 @@ fun generateMaterial(c: Content, p: Params, recent: List<Session>): Material = w
     Content.PASSWORD -> Material.Password(generatePassword(p.count))
     Content.CONTACTS -> Material.Contacts(generateContacts(p.count))
     Content.MYLIST -> Material.MyList("Lista", emptyList())
+    Content.FACTS -> generateFacts(p.count).let { (name, facts) -> Material.Facts(name, facts) }
+    Content.ROUTE -> Material.Route(generateRoute(p.count))
+    Content.RARE -> Material.Rare(pickRare(p.count, recent))
+    Content.VERBATIM -> Material.Verbatim(pickVerbatim(p.count, recent).id)
+    Content.COMMANDS -> Material.Commands(COMMAND_BANK.shuffled().take(p.count))
+    Content.SCENE -> generateScene(p.count).let { (cells, qs) -> Material.Scene(cells, qs) }
+    Content.CATWORDS -> generateCatWords(p.count).let { (w, c) -> Material.CatWords(w, c) }
 }
 
 // ---------------------------------------------------------------------------
@@ -453,6 +530,9 @@ fun questionsFor(m: Material): List<Question> = when (m) {
     is Material.Contacts -> m.people.map { c ->
         Question("Numer telefonu: ${c.name}", c.formatted, emptyList(), exactDigits = c.phone)
     }
+    is Material.Facts -> m.facts.map { f -> Question(f.question, f.answer, f.accepts, exactDigits = f.digits) }
+    is Material.Rare -> m.pairs.map { p -> Question("Słowo oznaczające: ${p.target}", p.cue, listOf(stemOf(p.cue))) }
+    is Material.Scene -> m.questions.map { q -> Question(q.prompt, q.expected, q.accepts) }
     else -> emptyList()
 }
 

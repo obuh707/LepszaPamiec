@@ -67,6 +67,19 @@ val DAILY_CHALLENGES = listOf(
     "Rozwiąż krzyżówkę, sudoku albo łamigłówkę w aplikacji.",
     "Wypisz 10 rzeczy, za które jesteś dziś wdzięczny/a.",
     "Zrób 5 minut spokojnego oddychania: wdech na 4, wydech na 8.",
+    "Zjedz śniadanie drugą ręką – mózg musi się skupić na zwykłej czynności.",
+    "Przy kolejce w sklepie postój chwilę na jednej nodze. Potem na drugiej.",
+    "Zmień dziś miejsce, w którym zwykle siedzisz przy stole albo przed telewizorem.",
+    "Policz monety w kieszeni lub portfelu bez patrzenia – tylko dotykiem.",
+    "Zapamiętaj dziś jedną listę „top 10” (np. najwyższe góry Polski) i powtórz ją wieczorem.",
+    "Przed snem przejrzyj w myślach dzisiejszy dzień z jak największą liczbą szczegółów.",
+    "Weź do ręki zwykły przedmiot i wymyśl 10 nietypowych zastosowań.",
+    "Narysuj z pamięci logo znanej firmy, a potem porównaj z oryginałem.",
+    "Spróbuj dogadać się z kimś bez słów – samymi gestami.",
+    "Przez 10 minut rób tylko jedną rzecz – bez telefonu i przełączania się.",
+    "Zapisz 3 powody do wdzięczności z dzisiejszego dnia.",
+    "Wymień w myślach dzieci z Twojej klasy w szkole podstawowej – i za co je pamiętasz.",
+    "Rozpoznaj 5 przypraw tylko po zapachu (poproś kogoś o pomoc).",
 )
 
 fun challengeFor(epochDay: Long): String = DAILY_CHALLENGES[Math.floorMod(epochDay, DAILY_CHALLENGES.size.toLong()).toInt()]

@@ -107,7 +107,10 @@ fun wordOutcome(words: List<String>, answers: List<String>): RecallOutcome = Rec
     extra = answers.filter { a -> words.none { answerMatches(a, it) } },
 )
 
-data class RecallOutcome(val items: List<Item>, val extra: List<String> = emptyList())
+/** Etap przypominania z podpowiedzią: ile dodatkowych pozycji przypomniano dzięki podpowiedzi. */
+data class HintStage(val label: String, val added: Int)
+
+data class RecallOutcome(val items: List<Item>, val extra: List<String> = emptyList(), val hints: List<HintStage> = emptyList())
 
 data class Session(
     val timestamp: Long,
@@ -123,6 +126,13 @@ data class Session(
     val reviews: List<Review> = emptyList(),
     val technique: String? = null,
     val energy: Int? = null,
+    val hints: List<HintStage> = emptyList(),
+    /** Przewidywany wynik (przed przypominaniem). */
+    val predicted: Int? = null,
+    /** Wyrazistość wyobrażeń 1–5 (z refleksji). */
+    val vividness: Int? = null,
+    /** Czas trwania treningu w sekundach. */
+    val durationSec: Int? = null,
 ) {
     val score: Int get() = items.count { it.correct }
     val total: Int get() = items.size
@@ -151,6 +161,8 @@ data class Session(
         get() = when (val m = material) {
             is Material.Text -> "Tekst: „${storyById(m.storyId).title}”"
             is Material.MyList -> "Moja lista: ${m.title}"
+            is Material.Facts -> "Fakty o osobie: ${m.name}"
+            is Material.Verbatim -> "Tekst dosłownie: ${verbatimById(m.textId).title}"
             else -> content.label
         }
 
@@ -184,6 +196,12 @@ data class Session(
             levelAfter?.let { o.put("levelAfter", it) }
             technique?.let { o.put("technique", it) }
             energy?.let { o.put("energy", it) }
+            predicted?.let { o.put("predicted", it) }
+            vividness?.let { o.put("vividness", it) }
+            durationSec?.let { o.put("duration", it) }
+            if (hints.isNotEmpty()) {
+                o.put("hints", JSONArray().also { a -> hints.forEach { h -> a.put(JSONObject().put("l", h.label).put("n", h.added)) } })
+            }
             recognition?.let {
                 o.put(
                     "recognition",
@@ -235,6 +253,10 @@ data class Session(
                 } ?: legacyReviews(o),
                 technique = o.optString("technique", "").ifEmpty { null },
                 energy = if (o.has("energy")) o.getInt("energy") else null,
+                hints = o.optJSONArray("hints")?.objectList()?.map { HintStage(it.getString("l"), it.getInt("n")) } ?: emptyList(),
+                predicted = if (o.has("predicted")) o.getInt("predicted") else null,
+                vividness = if (o.has("vividness")) o.getInt("vividness") else null,
+                durationSec = if (o.has("duration")) o.getInt("duration") else null,
             )
         }
 
@@ -314,6 +336,14 @@ data class Settings(
     val breathBefore: Boolean = false,
     val moveBefore: Boolean = false,
     val askReflection: Boolean = true,
+    /** Przypominanie słów z podpowiedziami (kategorie, pierwsze litery). */
+    val cuedRecall: Boolean = true,
+    /** Przed przypominaniem: „Ile zapamiętałeś/aś?”. */
+    val askPrediction: Boolean = true,
+    /** Przy zapamiętywaniu: pytanie „Dlaczego? Po co?” przy każdej pozycji. */
+    val askWhy: Boolean = false,
+    /** Przy zapamiętywaniu list: pierwsze litery do ułożenia akronimu. */
+    val showAcronym: Boolean = false,
 ) {
     /** Miejsca ścieżki, jeśli metoda jest włączona i ścieżka ma przynajmniej 3 miejsca. */
     val activeLoci: List<String> get() = if (useLoci && lociPlaces.size >= 3) lociPlaces else emptyList()
@@ -476,6 +506,10 @@ class Storage(private val prefs: KeyValueStore) {
             breathBefore = prefs.getBoolean("breathBefore", false),
             moveBefore = prefs.getBoolean("moveBefore", false),
             askReflection = prefs.getBoolean("askReflection", true),
+            cuedRecall = prefs.getBoolean("cuedRecall", true),
+            askPrediction = prefs.getBoolean("askPrediction", true),
+            askWhy = prefs.getBoolean("askWhy", false),
+            showAcronym = prefs.getBoolean("showAcronym", false),
         )
     }
 
@@ -503,6 +537,10 @@ class Storage(private val prefs: KeyValueStore) {
             .putBoolean("breathBefore", s.breathBefore)
             .putBoolean("moveBefore", s.moveBefore)
             .putBoolean("askReflection", s.askReflection)
+            .putBoolean("cuedRecall", s.cuedRecall)
+            .putBoolean("askPrediction", s.askPrediction)
+            .putBoolean("askWhy", s.askWhy)
+            .putBoolean("showAcronym", s.showAcronym)
             .apply()
     }
 
@@ -566,6 +604,28 @@ class Storage(private val prefs: KeyValueStore) {
         prefs.edit().putString("challengeDays", days.sorted().joinToString(",")).apply()
     }
 
+    /** Surowy zapis (JSON) dla dodatkowych modułów: dziennik, fiszki, test kontrolny. */
+    fun rawString(key: String): String? = prefs.getString(key, null)
+
+    fun putRaw(key: String, value: String?) {
+        prefs.edit().putString(key, value).apply()
+    }
+
+    /** Czas ćwiczeń poza treningiem (łamigłówki, mówienie, oddech) – do licznika godzin. */
+    fun addPractice(seconds: Int) {
+        if (seconds <= 0) return
+        val now = System.currentTimeMillis()
+        val arr = runCatching { JSONArray(prefs.getString("practice", "[]") ?: "[]") }.getOrDefault(JSONArray())
+        val out = JSONArray()
+        arr.objectList().filter { it.getLong("ts") > now - 70 * MS_DAY }.forEach { out.put(it) }
+        out.put(JSONObject().put("ts", now).put("s", seconds.coerceAtMost(3600)))
+        prefs.edit().putString("practice", out.toString()).apply()
+    }
+
+    fun practiceSecondsSince(from: Long): Int = runCatching {
+        JSONArray(prefs.getString("practice", "[]") ?: "[]").objectList().filter { it.getLong("ts") >= from }.sumOf { it.getInt("s") }
+    }.getOrDefault(0)
+
     private companion object {
         const val KEY = "sessions"
     }
@@ -577,6 +637,7 @@ fun pickWords(count: Int, recent: List<Session>): List<String> {
         when (val m = it.material) {
             is Material.Words -> m.words
             is Material.Order -> m.sequence
+            is Material.CatWords -> m.words
             else -> emptyList()
         }
     }.toSet()

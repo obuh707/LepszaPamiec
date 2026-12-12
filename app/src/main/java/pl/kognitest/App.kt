@@ -28,6 +28,9 @@ sealed interface Screen {
     data object Puzzles : Screen
     data object Body : Screen
     data object Stats : Screen
+    data object Journal : Screen
+    data object Knowledge : Screen
+    data object Control : Screen
     data class DelayedRecallScreen(val session: Session, val index: Int) : Screen
 }
 
@@ -72,6 +75,9 @@ fun App(storage: Storage, reviews: ReviewScheduler, delayedTs: Long = 0L, onDela
             onPuzzles = { screen = Screen.Puzzles },
             onBody = { screen = Screen.Body },
             onStats = { screen = Screen.Stats },
+            onJournal = { screen = Screen.Journal },
+            onKnowledge = { screen = Screen.Knowledge },
+            onControl = { screen = Screen.Control },
         )
         Screen.SettingsScreen -> SettingsScreen(
             storage = storage,
@@ -109,9 +115,12 @@ fun App(storage: Storage, reviews: ReviewScheduler, delayedTs: Long = 0L, onDela
         }
         Screen.Contest -> ContestScreen(storage) { screen = Screen.Home }
         Screen.Speaking -> SpeakingScreen(storage) { screen = Screen.Home }
-        Screen.Puzzles -> PuzzlesScreen { screen = Screen.Home }
-        Screen.Body -> BodyScreen { screen = Screen.Home }
+        Screen.Puzzles -> PuzzlesScreen(storage) { screen = Screen.Home }
+        Screen.Body -> BodyScreen(storage) { screen = Screen.Home }
         Screen.Stats -> StatsScreen(storage) { screen = Screen.Home }
+        Screen.Journal -> JournalScreen(storage) { screen = Screen.Home }
+        Screen.Knowledge -> KnowledgeScreen(storage) { screen = Screen.Home }
+        Screen.Control -> ControlTestScreen(storage) { screen = Screen.Home }
         is Screen.Training -> key(run) {
             TrainingFlow(
                 settings = s.settings,

@@ -100,6 +100,9 @@ fun HomeScreen(
     onPuzzles: () -> Unit,
     onBody: () -> Unit,
     onStats: () -> Unit,
+    onJournal: () -> Unit = {},
+    onKnowledge: () -> Unit = {},
+    onControl: () -> Unit = {},
 ) {
     val sessions = remember { storage.load() }
     val settings = remember { storage.settings() }
@@ -151,6 +154,9 @@ fun HomeScreen(
                 }
             }
         }
+
+        JournalDueCard(storage, onJournal)
+        if (remember { controlDue(storage, sessions.size) }) ControlDueCard(onControl)
 
         // ---- seria i wykres ----
         Card(Modifier.fillMaxWidth()) {
@@ -214,7 +220,15 @@ fun HomeScreen(
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             HomeTile("🧘", "Oddech i ruch", onBody, Modifier.weight(1f))
+            HomeTile("📔", "Dziennik", onJournal, Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            HomeTile("📚", "Fiszki i quizy", onKnowledge, Modifier.weight(1f))
+            HomeTile("🩺", "Test kontrolny", onControl, Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             HomeTile("📊", "Statystyki", onStats, Modifier.weight(1f))
+            HomeTile("🕘", "Historia", onHistory, Modifier.weight(1f))
         }
 
         DailyChallengeCard(storage)
@@ -274,7 +288,10 @@ fun HomeScreen(
                             "• Wyobrażenie: zobacz rzecz – kolor, rozmiar, zapach. Im dziwniej, tym lepiej.\n" +
                             "• Pary: zlep oba elementy w jeden obraz (pani Anna z ogromnymi nożyczkami).\n" +
                             "• Plansza: opowiedz sobie trasę – w lewym górnym rogu klucz, pod nim…\n" +
-                            "• Tekst i plan: wyłap konkrety – kto, gdzie, kiedy, ile, jakiego koloru.",
+                            "• Tekst i plan: wyłap konkrety – kto, gdzie, kiedy, ile, jakiego koloru.\n" +
+                            "• Fakty: zapytaj „dlaczego?” – połączenie z tym, co wiesz, utrwala.\n" +
+                            "• Sprawdzaj się zamiast czytać ponownie – samo przypominanie to najlepsza powtórka.\n" +
+                            "• Ucz kogoś: wyjaśnienie innym zmusza do uporządkowania wiedzy.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
@@ -383,6 +400,10 @@ fun SettingsScreen(
                 if (Content.WORDS in settings.contents) {
                     CheckRow("Po słowach: test rozpoznawania", settings.recognition) { update(settings.copy(recognition = it)) }
                 }
+                CheckRow("Słowa: podpowiedzi po swobodnym przypominaniu (kategorie, pierwsze litery)", settings.cuedRecall) {
+                    update(settings.copy(cuedRecall = it))
+                }
+                CheckRow("Przed przypominaniem: „Ile zapamiętałeś/aś?”", settings.askPrediction) { update(settings.copy(askPrediction = it)) }
                 ChoiceRow("Powtórki po treningu", listOf(0, 1, 3, 24, SERIES), settings.delayedHours, { hoursLabel(it) }) {
                     update(settings.copy(delayedHours = it))
                     if (it != 0) askNotifications()
@@ -432,7 +453,9 @@ fun SettingsScreen(
                 CheckRow("✨ Rozgrzewka wyobraźni przed każdym treningiem", settings.warmup) { update(settings.copy(warmup = it)) }
                 CheckRow("🌬️ Minuta spokojnego oddechu przed treningiem", settings.breathBefore) { update(settings.copy(breathBefore = it)) }
                 CheckRow("🤸 Minuta ruchu przed treningiem", settings.moveBefore) { update(settings.copy(moveBefore = it)) }
-                CheckRow("📝 Krótka refleksja po treningu (technika, energia)", settings.askReflection) { update(settings.copy(askReflection = it)) }
+                CheckRow("📝 Krótka refleksja po treningu (technika, energia, wyrazistość)", settings.askReflection) { update(settings.copy(askReflection = it)) }
+                CheckRow("❓ Pytanie „Dlaczego? Po co?” przy zapamiętywaniu list", settings.askWhy) { update(settings.copy(askWhy = it)) }
+                CheckRow("🔠 Pierwsze litery (akronim) przy zapamiętywaniu list", settings.showAcronym) { update(settings.copy(showAcronym = it)) }
             }
 
             SectionCard("Ćwiczenia w przerywniku") {
@@ -457,7 +480,7 @@ fun SettingsScreen(
 // Trening: zapamiętanie → ćwiczenie → przypomnienie (→ rozpoznawanie)
 // ---------------------------------------------------------------------------
 
-private enum class Phase { BREATH, MOVE, WARMUP, MEMORIZE, EXERCISE, RECALL, RECOGNITION, REFLECT }
+private enum class Phase { BREATH, MOVE, WARMUP, MEMORIZE, EXERCISE, PREDICT, RECALL, RECOGNITION, REFLECT }
 
 @Composable
 fun TrainingFlow(
@@ -488,6 +511,8 @@ fun TrainingFlow(
     var outcome by remember { mutableStateOf<RecallOutcome?>(null) }
     var recognitionResult by remember { mutableStateOf<Recognition?>(null) }
     var confirmExit by remember { mutableStateOf(false) }
+    var predicted by remember { mutableStateOf<Int?>(null) }
+    val startedAt = remember { System.currentTimeMillis() }
 
     BackHandler { confirmExit = true }
     if (confirmExit) {
@@ -500,7 +525,7 @@ fun TrainingFlow(
         )
     }
 
-    fun finish(o: RecallOutcome, recognition: Recognition?, technique: String?, energy: Int?) {
+    fun finish(o: RecallOutcome, recognition: Recognition?, technique: String?, energy: Int?, vividness: Int? = null) {
         val now = System.currentTimeMillis()
         val ratio = if (o.items.isEmpty()) 0f else o.items.count { it.correct }.toFloat() / o.items.size
         onFinish(
@@ -518,6 +543,10 @@ fun TrainingFlow(
                 reviews = reviewOffsets(settings).map { Review(now + it) },
                 technique = technique,
                 energy = energy,
+                hints = o.hints,
+                predicted = predicted,
+                vividness = vividness,
+                durationSec = ((now - startedAt) / 1000).toInt(),
             )
         )
     }
@@ -540,6 +569,10 @@ fun TrainingFlow(
         Phase.MEMORIZE -> MemorizeFor(material, params.seconds, settings) { phase = Phase.EXERCISE }
         Phase.EXERCISE -> ExerciseHost(exercise) {
             exerciseResult = it
+            phase = if (settings.askPrediction && expectedItems(material) > 0) Phase.PREDICT else Phase.RECALL
+        }
+        Phase.PREDICT -> PredictionScreen(expectedItems(material)) {
+            predicted = it
             phase = Phase.RECALL
         }
         Phase.RECALL -> RecallFor(material, 3, settings) { o ->
@@ -553,8 +586,8 @@ fun TrainingFlow(
         Phase.RECOGNITION -> RecognitionScreen((material as Material.Words).words) { r ->
             afterRecall(outcome ?: RecallOutcome(emptyList()), r)
         }
-        Phase.REFLECT -> ReflectionScreen { technique, energy ->
-            finish(outcome ?: RecallOutcome(emptyList()), recognitionResult, technique, energy)
+        Phase.REFLECT -> ReflectionScreen { technique, energy, vividness ->
+            finish(outcome ?: RecallOutcome(emptyList()), recognitionResult, technique, energy, vividness)
         }
     }
 }
@@ -621,6 +654,13 @@ private fun tip(c: Content) = when (c) {
     Content.PASSWORD -> "Każdy znak to obraz; wielkie litery – ogromne, cyfry – z Twojej „dziesiątki”. Opowiedz historię po kolei."
     Content.CONTACTS -> "Połącz osobę z obrazami cyfr jej numeru – najlepiej w kilku krótkich scenach po 3 cyfry."
     Content.MYLIST -> "Rozłóż pozycje na swojej ścieżce albo połącz je w jedną zabawną historyjkę."
+    Content.FACTS -> "Przy każdym fakcie zapytaj „dlaczego?” i wymyśl uzasadnienie – połączone fakty trzymają się razem."
+    Content.ROUTE -> "Opowiedz sobie trasę słowami („dwa w prawo, w dół”) albo wyobraź sobie, że idziesz nią po swoim osiedlu."
+    Content.RARE -> "Rozbij słowo na znajome części lub znajdź podobnie brzmiące słowo i połącz je obrazem ze znaczeniem."
+    Content.VERBATIM -> "Ucz się z zanikającymi słowami: czytaj na głos, ukrywaj coraz więcej i odtwarzaj luki z pamięci."
+    Content.COMMANDS -> "Słuchając, zobacz siebie, jak wykonujesz każde polecenie po kolei – jak film z Twojego dnia."
+    Content.SCENE -> "Opisz obrazek w myślach rząd po rzędzie i policz rzeczy, które się powtarzają."
+    Content.CATWORDS -> "Grupuj słowa w kategorie przy zapamiętywaniu – przy przypominaniu przejdź kategorię po kategorii."
 }
 
 private fun feedback(ratio: Float, c: Content) = when {
@@ -633,7 +673,7 @@ private fun feedback(ratio: Float, c: Content) = when {
 @Composable
 private fun ItemsList(items: List<Item>, content: Content, extra: List<String>, onToggle: ((Int) -> Unit)?) {
     when (content) {
-        Content.WORDS, Content.MYLIST -> {
+        Content.WORDS, Content.MYLIST, Content.CATWORDS, Content.COMMANDS -> {
             items.forEach { item ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Mark(item.correct)
@@ -664,7 +704,8 @@ private fun ItemsList(items: List<Item>, content: Content, extra: List<String>, 
                 }
             }
         }
-        Content.GRID, Content.ORDER, Content.NUMBERS, Content.SPOKEN, Content.CARDS, Content.PASSWORD -> items.forEach { item ->
+        Content.GRID, Content.ORDER, Content.NUMBERS, Content.SPOKEN, Content.CARDS, Content.PASSWORD,
+        Content.ROUTE, Content.VERBATIM -> items.forEach { item ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Mark(item.correct)
                 Text("${item.prompt} ${item.expected}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -781,6 +822,26 @@ fun ResultScreen(
             Text(feedback(session.ratio, session.content), style = MaterialTheme.typography.bodyLarge)
         }
 
+        if (!showDelayed && session.hints.isNotEmpty()) {
+            Text(
+                "Z podpowiedziami: " + session.hints.joinToString(", ") { "${it.label} +${it.added}" } +
+                    " → razem ${session.score + session.hints.sumOf { it.added }} / ${session.total}. " +
+                    "Wynik główny liczy się bez podpowiedzi.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.secondary,
+            )
+        }
+        if (!showDelayed && session.predicted != null) {
+            val diff = session.predicted - session.score
+            Text(
+                "Przewidywanie: ${session.predicted}, wynik: ${session.score}. " + when {
+                    diff == 0 -> "Trafiłeś/aś idealnie – dobrze znasz swoją pamięć."
+                    diff > 0 -> "Przeceniłeś/aś się o $diff – warto częściej sprawdzać się zamiast zakładać, że „umiem”."
+                    else -> "Pamiętasz więcej, niż sądziłeś/aś (o ${-diff}) – możesz sobie bardziej ufać."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         if (!showDelayed && session.level != null && session.levelAfter != null) {
             val after = session.levelAfter
             val dir = when {
@@ -905,6 +966,41 @@ fun ResultScreen(
             is Material.Vocab -> {
                 TextButton(onClick = { showMaterial = !showMaterial }) { Text(if (showMaterial) "Ukryj słówka" else "Pokaż słówka") }
                 if (showMaterial) m.pairs.forEach { Text("${it.cue} — ${it.target.replace("/", " / ")}") }
+            }
+            is Material.Facts -> {
+                TextButton(onClick = { showMaterial = !showMaterial }) { Text(if (showMaterial) "Ukryj fakty" else "Pokaż fakty") }
+                if (showMaterial) m.facts.forEach { Text("• ${it.statement}") }
+            }
+            is Material.Route -> {
+                TextButton(onClick = { showMaterial = !showMaterial }) { Text(if (showMaterial) "Ukryj trasę" else "Pokaż trasę") }
+                if (showMaterial) {
+                    RouteBoard(m.path, m.path.size)
+                    Text(routeDirections(m.path), style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            is Material.Rare -> {
+                TextButton(onClick = { showMaterial = !showMaterial }) { Text(if (showMaterial) "Ukryj słowa" else "Pokaż słowa") }
+                if (showMaterial) m.pairs.forEach { Text("${it.cue} – ${it.target}") }
+            }
+            is Material.Verbatim -> {
+                TextButton(onClick = { showMaterial = !showMaterial }) { Text(if (showMaterial) "Ukryj tekst" else "Pokaż tekst") }
+                if (showMaterial) Text(verbatimById(m.textId).text, style = MaterialTheme.typography.bodyLarge)
+            }
+            is Material.Commands -> {
+                TextButton(onClick = { showMaterial = !showMaterial }) { Text(if (showMaterial) "Ukryj polecenia" else "Pokaż polecenia") }
+                if (showMaterial) m.items.forEachIndexed { i, it -> Text("${i + 1}. $it") }
+            }
+            is Material.Scene -> {
+                TextButton(onClick = { showMaterial = !showMaterial }) { Text(if (showMaterial) "Ukryj obrazek" else "Pokaż obrazek") }
+                if (showMaterial) SceneView(m.cells)
+            }
+            is Material.CatWords -> {
+                TextButton(onClick = { showMaterial = !showMaterial }) { Text(if (showMaterial) "Ukryj kategorie" else "Pokaż kategorie") }
+                if (showMaterial) {
+                    m.words.zip(m.categories).groupBy({ it.second }, { it.first }).forEach { (c, ws) ->
+                        Text("$c: ${ws.joinToString(", ")}")
+                    }
+                }
             }
             is Material.Faces -> {
                 TextButton(onClick = { showMaterial = !showMaterial }) { Text(if (showMaterial) "Ukryj osoby" else "Pokaż osoby") }

@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** step: 3 = trening, 0 = powtórka, -1 = zawody (bez paska kroków). */
-private fun recallHeader(step: Int) = when (step) {
+fun recallHeader(step: Int) = when (step) {
     0 -> "Powtórka"
     -1 -> "Zawody"
     -2 -> "Szybkie czytanie"
@@ -49,9 +49,25 @@ private fun recallHeader(step: Int) = when (step) {
 @Composable
 fun RecallFor(material: Material, step: Int, settings: Settings, onDone: (RecallOutcome) -> Unit) {
     when (material) {
-        is Material.Words -> WordsRecallScreen(material.words.size, step, settings.activeLoci) {
-            onDone(wordOutcome(material.words, it))
+        is Material.Words -> CuedWordsRecall(material.words, null, step, settings.activeLoci, settings.cuedRecall && step == 3, onDone)
+        is Material.CatWords -> CuedWordsRecall(material.words, material.categories, step, settings.activeLoci, settings.cuedRecall && step == 3, onDone)
+        is Material.Facts -> QuestionsScreen(
+            questionsFor(material), step, "Fakty: ${material.name}",
+            "Odpowiedz krótko – słowo, liczba albo rok.", onDone,
+        )
+        is Material.Route -> RouteRecallScreen(material.path, step, recallHeader(step), onDone)
+        is Material.Rare -> QuestionsScreen(
+            questionsFor(material), step, "Trudne słowa",
+            "Podaj słowo, które ma to znaczenie.", onDone,
+        )
+        is Material.Verbatim -> VerbatimRecallScreen(verbatimById(material.textId), step, recallHeader(step), onDone)
+        is Material.Commands -> WordsRecallScreen(material.items.size, step, emptyList(), cue = "Wymień polecenia – wystarczą najważniejsze słowa (np. „chleb”, „Ewa”).") {
+            onDone(myListOutcome(material.items, it))
         }
+        is Material.Scene -> QuestionsScreen(
+            questionsFor(material), step, "Szczegóły obrazka",
+            "Odpowiedz krótko: jedno słowo, liczba albo tak/nie.", onDone,
+        )
         is Material.Order -> OrderRecallScreen(material.sequence, step, onDone)
         is Material.Cards -> OrderRecallScreen(
             material.cards, step, onDone, columns = 4,
@@ -202,7 +218,7 @@ fun NumberRecallScreen(length: Int, step: Int, onDone: (String) -> Unit) {
 // ---------------------------------------------------------------------------
 
 @Composable
-fun WordsRecallScreen(wordCount: Int, step: Int, loci: List<String>, onDone: (List<String>) -> Unit) {
+fun WordsRecallScreen(wordCount: Int, step: Int, loci: List<String>, cue: String? = null, onDone: (List<String>) -> Unit) {
     val answers = remember { mutableStateListOf<String>() }
     var input by remember { mutableStateOf("") }
     val focus = remember { FocusRequester() }
@@ -240,6 +256,10 @@ fun WordsRecallScreen(wordCount: Int, step: Int, loci: List<String>, onDone: (Li
         },
         nextLabel = "Sprawdź wynik",
     ) {
+        if (cue != null) {
+            InstructionCard("💡 $cue")
+            Spacer(Modifier.height(8.dp))
+        }
         if (loci.isNotEmpty()) {
             Text(
                 "📍 Przejdź w myślach swoją ścieżkę: " + loci.take(wordCount).joinToString(" → "),

@@ -333,9 +333,9 @@ fun VigilanceExercise(onDone: (ExerciseResult) -> Unit) {
 // ---------------------------------------------------------------------------
 
 @Composable
-fun SubtractionExercise(onDone: (ExerciseResult) -> Unit) {
-    val start = remember { Random.nextInt(80, 101) }
-    val stepBy = remember { listOf(6, 7, 8).random() }
+fun SubtractionExercise(onDone: (ExerciseResult) -> Unit, fixedStart: Int? = null, fixedStep: Int? = null) {
+    val start = remember { fixedStart ?: Random.nextInt(80, 101) }
+    val stepBy = remember { fixedStep ?: listOf(6, 7, 8).random() }
     val total = 6
     val answers = remember { mutableStateListOf<Int?>() }
     var input by remember { mutableStateOf("") }
