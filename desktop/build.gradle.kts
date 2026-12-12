@@ -45,7 +45,7 @@ compose.desktop {
             appResourcesRootDir.set(layout.buildDirectory.dir("appResources"))
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "KogniTest"
-            packageVersion = "1.0.0"
+            packageVersion = "1.1.0"
             description = "KogniTest - trening pamieci"
             vendor = "KogniTest"
             windows {

@@ -1,5 +1,6 @@
 # Automatyczne budowanie: instalator Windows (.msi + wersja przenośna .zip) i APK na Androida.
 # Uruchamia się po każdym wypchnięciu zmian (push) albo ręcznie: zakładka Actions → Build → Run workflow.
+# Wypchnięcie tagu „v…” (np. v1.1.0) dodatkowo publikuje wydanie (Releases) z APK, MSI i ZIP.
 name: Build
 
 on:
@@ -45,3 +46,25 @@ jobs:
         with:
           name: KogniTest-Android
           path: app/build/outputs/apk/debug/*.apk
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Nazwy plików
+        run: |
+          mv dist/KogniTest-Android/*.apk "dist/LepszaPamiec-${GITHUB_REF_NAME}.apk"
+          mv dist/KogniTest-Windows/*.msi "dist/LepszaPamiec-${GITHUB_REF_NAME}-Windows.msi"
+          mv dist/KogniTest-Windows/KogniTest-Windows-przenosny.zip "dist/LepszaPamiec-${GITHUB_REF_NAME}-Windows-przenosny.zip"
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: LepszaPamięć ${{ github.ref_name }}
+          body_path: RELEASE_NOTES.md
+          files: dist/LepszaPamiec-*
