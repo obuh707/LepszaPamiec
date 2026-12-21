@@ -39,6 +39,8 @@ class MainActivity : ComponentActivity() {
                 DelayedRecall.schedule(applicationContext, timestamp, index, delayMs)
 
             override fun cancel(timestamp: Long, index: Int) = DelayedRecall.cancel(applicationContext, timestamp, index)
+
+            override fun mindfulReminders(hours: List<Int>) = MindfulReminder.schedule(applicationContext, hours)
         }
         if (savedInstanceState == null) delayedTs.longValue = intent?.getLongExtra(EXTRA_DELAYED_TS, 0L) ?: 0L
         setContent {

@@ -12,8 +12,8 @@ android {
         applicationId = "pl.kognitest"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
 
     // Stały klucz podpisu: w GitHub Actions z sekretów repozytorium (zob. README, „Podpis aplikacji”).

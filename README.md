@@ -28,6 +28,9 @@ Aplikacja do samodzielnego treningu pamięci. Każdy trening: **zapamiętanie �
 | Polecenia ze słuchu | lektor czyta kilka poleceń | wymieniasz polecenia |
 | Szczegóły obrazka | scena z emoji | „Ile było drzew?”, „Co było w prawym górnym rogu?” |
 | Słowa z kategorii | słowa z kilku kategorii, wymieszane | swobodnie, potem z podpowiedziami |
+| Gdzie to odłożyłem? | sam/a odkładasz rzeczy do pokoi (najwyżej 2 w jednym) | wskazujesz pokój dla każdej rzeczy |
+| Rozmowa | lektor mówi 4–6 zdań, jak znajomy | pytania o szczegóły |
+| Nazwisko i zawód | twarz, imię, nazwisko brzmiące jak zawód i prawdziwy zawód | podajesz imię, nazwisko i zawód |
 
 Odpowiedzi tekstowe głosem (rozpoznawanie mowy po polsku) albo z klawiatury. Ocena automatyczna,
 odporna na odmianę i polskie znaki („Sandomierz” = „w Sandomierzu”, „we wtorek” = „wtorek”, „wpół do 11” = 10:30),
@@ -70,8 +73,16 @@ z możliwością ręcznej korekty przy tekście, parach i planie.
   tempo (słowa/min) i wtrącenia („yyy”, „jakby”, „po prostu”…).
 - **🧩 Łamigłówki i ćwiczenia** – drabinki liczbowe, cel liczbowy, brakująca liczba, sudoku 4×4 i 6×6 oraz wszystkie
   nowe ćwiczenia uwagi i pamięci roboczej do uruchomienia osobno.
-- **🧘 Oddech i ruch** – oddech 4–8, oddech 6 na minutę (5 s / 5 s), liczenie oddechów do 10, 10 minut skupienia
-  z dziennikiem rozproszeń, minuta ćwiczeń naprzemiennych.
+- **🧘 Uważność i skupienie** – z lektorem: skan ciała (5/10/20 min), 5‑4‑3‑2‑1, uważne jedzenie, uważne słuchanie, życzliwość,
+  trzy minuty; bez lektora: obserwowanie myśli, liczenie oddechów; trening uwagi: obserwacja przedmiotu, śledzenie kulek, bloki skupienia 10/15/25 min
+  z przerwą i dziennikiem rozproszeń; na co dzień: jedna czynność uważnie, przegląd miejsca do skupienia i test uważności
+  raz w miesiącu. Licznik dni w tygodniu (cel 3) i „3 × 3 minuty” z przypomnieniami (Android).
+- **🌬️ Oddech i ruch** – oddech 4–8, 4–4–4 (też przed treningiem), 6 na minutę (5 s / 5 s), minuta ćwiczeń naprzemiennych.
+- **🔔 Pamiętaj, żeby…** – przed zapamiętywaniem dostajesz drobne zadanie (dotknąć obrazka, wpisać słowo po przerywniku),
+  o którym nikt nie przypomina; wynik widać po treningu i w Statystykach. Można wyłączyć w ustawieniach.
+- **Haki na ciele i na dni tygodnia** – 10 miejsc od czubka głowy do stóp zamiast ścieżki; obraz dla każdego dnia w planie.
+- **🌱 Pięć nowych słów** (w Fiszkach) – dziś poznajesz, następnego dnia podajesz znaczenie i układasz zdanie.
+- **📅 Jaki to dzień tygodnia?**, **fluencja z podwójną regułą**, **droga w myślach** (Mówienie), opcja czytania na głos.
 - **📔 Dziennik** – wieczorem 3 rzeczy z dnia, następnego dnia i po tygodniu test „co pamiętasz?”; codzienny zapis snu,
   ruchu, spotkań i stresu (Statystyki pokazują ich związek z wynikami).
 - **📚 Fiszki i quizy** – pudełka Leitnera (słówka, trudne słowa, obrazy GSP, „dziesiątka” i zakładki godzinowe),
@@ -122,6 +133,8 @@ Dane zapisują się w `%APPDATA%\KogniTest`.
 - `Speaking.kt` / `SpeakingLogic.kt` – ćwiczenia mówienia i analiza wypowiedzi
 - `Puzzles.kt` / `PuzzleLogic.kt` – łamigłówki liczbowe i sudoku
 - `Body.kt` – oddech, ruch, wyzwanie dnia; `Stats.kt` / `StatsLogic.kt` – refleksja i statystyki
+- `Mindfulness.kt` / `MindfulLogic.kt` – uważność i skupienie; `Materials3.kt` / `Materials3Ui.kt` – odkładanie rzeczy, rozmowa,
+  osoby, dzień tygodnia, zamiary; `FiveWords.kt` – pięć nowych słów
 - `Theme.kt` – kolory i styl
 - `App.kt` – nawigacja (wspólna); `PlatformAndroid.kt` / `desktop/.../PlatformDesktop.kt` – mikrofon, lektor,
   zapis danych i „wstecz” dla danego systemu; `desktop/.../DesktopMain.kt` – okno Windows

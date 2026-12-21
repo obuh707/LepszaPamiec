@@ -16,7 +16,9 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -103,6 +105,7 @@ fun HomeScreen(
     onJournal: () -> Unit = {},
     onKnowledge: () -> Unit = {},
     onControl: () -> Unit = {},
+    onMindful: () -> Unit = {},
 ) {
     val sessions = remember { storage.load() }
     val settings = remember { storage.settings() }
@@ -219,7 +222,7 @@ fun HomeScreen(
             HomeTile("🧩", "Łamigłówki", onPuzzles, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            HomeTile("🧘", "Oddech i ruch", onBody, Modifier.weight(1f))
+            HomeTile("🌬️", "Oddech i ruch", onBody, Modifier.weight(1f))
             HomeTile("📔", "Dziennik", onJournal, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -229,6 +232,9 @@ fun HomeScreen(
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             HomeTile("📊", "Statystyki", onStats, Modifier.weight(1f))
             HomeTile("🕘", "Historia", onHistory, Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            HomeTile("🧘", "Uważność i skupienie", onMindful, Modifier.weight(1f))
         }
 
         DailyChallengeCard(storage)
@@ -314,6 +320,7 @@ fun SettingsScreen(
     onEditPegs: () -> Unit,
     onEditGsp: () -> Unit,
     onDrillGsp: () -> Unit,
+    onEditDays: () -> Unit = {},
 ) {
     var settings by remember { mutableStateOf(storage.settings()) }
     var levelsVersion by remember { mutableIntStateOf(0) }
@@ -431,6 +438,9 @@ fun SettingsScreen(
                 ) { on ->
                     if (on && settings.lociPlaces.size < 3) onEditLoci() else update(settings.copy(useLoci = on))
                 }
+                CheckRow("🧍 Haki na ciele zamiast ścieżki – 10 miejsc od czubka głowy do stóp", settings.useBodyPegs) {
+                    update(settings.copy(useBodyPegs = it))
+                }
                 TextButton(onClick = onEditLoci) {
                     Text(if (settings.lociPlaces.isEmpty()) "Utwórz swoją ścieżkę" else "Edytuj ścieżkę")
                 }
@@ -448,8 +458,14 @@ fun SettingsScreen(
                     TextButton(onClick = onEditGsp) { Text("Obrazy 00–99") }
                     TextButton(onClick = onDrillGsp) { Text("Fiszki GSP") }
                 }
-                CheckRow("🕘 Zakładki godzinowe w planie dnia", settings.usePegs) { update(settings.copy(usePegs = it)) }
-                TextButton(onClick = onEditPegs) { Text("Edytuj zakładki godzinowe") }
+                CheckRow("🕘 Zakładki godzin i haki dni tygodnia w planie dnia", settings.usePegs) { update(settings.copy(usePegs = it)) }
+                Row {
+                    TextButton(onClick = onEditPegs) { Text("Zakładki godzin") }
+                    TextButton(onClick = onEditDays) { Text("Haki dni tygodnia") }
+                }
+                CheckRow("🔔 „Pamiętaj, żeby…” – drobne zadanie do wykonania w trakcie treningu", settings.intentions) { update(settings.copy(intentions = it)) }
+                CheckRow("📢 Przypominaj, żeby czytać materiał na głos", settings.readAloud) { update(settings.copy(readAloud = it)) }
+                CheckRow("🌬️ Pół minuty oddechu 4–4–4 przed treningiem", settings.breath444) { update(settings.copy(breath444 = it)) }
                 CheckRow("✨ Rozgrzewka wyobraźni przed każdym treningiem", settings.warmup) { update(settings.copy(warmup = it)) }
                 CheckRow("🌬️ Minuta spokojnego oddechu przed treningiem", settings.breathBefore) { update(settings.copy(breathBefore = it)) }
                 CheckRow("🤸 Minuta ruchu przed treningiem", settings.moveBefore) { update(settings.copy(moveBefore = it)) }
@@ -480,7 +496,7 @@ fun SettingsScreen(
 // Trening: zapamiętanie → ćwiczenie → przypomnienie (→ rozpoznawanie)
 // ---------------------------------------------------------------------------
 
-private enum class Phase { BREATH, MOVE, WARMUP, MEMORIZE, EXERCISE, PREDICT, RECALL, RECOGNITION, REFLECT }
+private enum class Phase { INTENTION, BREATH444, BREATH, MOVE, WARMUP, MEMORIZE, EXERCISE, PREDICT, RECALL, RECOGNITION, REFLECT }
 
 @Composable
 fun TrainingFlow(
@@ -493,13 +509,15 @@ fun TrainingFlow(
     val content = remember { nextContent(settings.contents, history.firstOrNull()?.content) }
     val level = remember { storage.level(content) }
     val params = remember { if (settings.adaptive) Levels.params(content, level) else manualParams(content, settings) }
-    val material = remember { generateMaterial(content, params, history) }
+    var material by remember { mutableStateOf(generateMaterial(content, params, history)) }
     val exercise = remember { pickExercise(history.firstOrNull()?.exercise?.id, settings.exercises) }
     val phases = remember {
         listOfNotNull(
+            Phase.BREATH444.takeIf { settings.breath444 },
             Phase.BREATH.takeIf { settings.breathBefore },
             Phase.MOVE.takeIf { settings.moveBefore },
             Phase.WARMUP.takeIf { settings.warmup },
+            Phase.INTENTION.takeIf { settings.intentions },
             Phase.MEMORIZE,
         )
     }
@@ -513,6 +531,7 @@ fun TrainingFlow(
     var confirmExit by remember { mutableStateOf(false) }
     var predicted by remember { mutableStateOf<Int?>(null) }
     val startedAt = remember { System.currentTimeMillis() }
+    val intent = remember { if (settings.intentions) IntentionState(randomIntention()) else null }
 
     BackHandler { confirmExit = true }
     if (confirmExit) {
@@ -547,6 +566,8 @@ fun TrainingFlow(
                 predicted = predicted,
                 vividness = vividness,
                 durationSec = ((now - startedAt) / 1000).toInt(),
+                intention = intent?.takeIf { it.result != null }?.intention?.short,
+                intentionDone = intent?.result,
             )
         )
     }
@@ -562,11 +583,16 @@ fun TrainingFlow(
         }
     }
 
-    when (phase) {
+    Column(Modifier.fillMaxSize()) {
+    Box(Modifier.weight(1f).fillMaxWidth()) { when (phase) {
         Phase.BREATH -> BreathingScreen(onDone = ::nextPrep, header = "Przygotowanie", onSkip = ::nextPrep)
         Phase.MOVE -> MoveScreen(onDone = ::nextPrep, header = "Przygotowanie", onSkip = ::nextPrep)
-        Phase.WARMUP -> WarmupScreen { phase = Phase.MEMORIZE }
-        Phase.MEMORIZE -> MemorizeFor(material, params.seconds, settings) { phase = Phase.EXERCISE }
+        Phase.BREATH444 -> BreathingScreen(onDone = ::nextPrep, cycles = 3, header = "Przygotowanie", onSkip = ::nextPrep, holdSec = 4, exhaleSec = 4)
+        Phase.WARMUP -> WarmupScreen { nextPrep() }
+        Phase.INTENTION -> IntentionScreen(checkNotNull(intent).intention, onDone = ::nextPrep)
+        Phase.MEMORIZE -> CompositionLocalProvider(LocalReadAloud provides (settings.readAloud && content in READ_ALOUD)) {
+            MemorizeFor(material, params.seconds, settings, onMaterial = { material = it }) { phase = Phase.EXERCISE }
+        }
         Phase.EXERCISE -> ExerciseHost(exercise) {
             exerciseResult = it
             phase = if (settings.askPrediction && expectedItems(material) > 0) Phase.PREDICT else Phase.RECALL
@@ -589,8 +615,18 @@ fun TrainingFlow(
         Phase.REFLECT -> ReflectionScreen { technique, energy, vividness ->
             finish(outcome ?: RecallOutcome(emptyList()), recognitionResult, technique, energy, vividness)
         }
+    } }
+    if (intent != null && phase in INTENTION_PHASES) IntentionBar(intent, afterExercise = phase != Phase.EXERCISE)
     }
 }
+
+private val INTENTION_PHASES = setOf(Phase.EXERCISE, Phase.PREDICT, Phase.RECALL, Phase.RECOGNITION)
+
+/** Materiał słowny, przy którym czytanie na głos ma sens. */
+private val READ_ALOUD = setOf(
+    Content.WORDS, Content.STORY, Content.PAIRS, Content.PLAN, Content.ORDER, Content.NUMBERS, Content.FACES, Content.VOCAB,
+    Content.DATES, Content.CONTACTS, Content.FACTS, Content.RARE, Content.CATWORDS, Content.PEOPLE,
+)
 
 // ---------------------------------------------------------------------------
 // Powtórka (odroczone przypomnienie)
@@ -660,6 +696,9 @@ private fun tip(c: Content) = when (c) {
     Content.VERBATIM -> "Ucz się z zanikającymi słowami: czytaj na głos, ukrywaj coraz więcej i odtwarzaj luki z pamięci."
     Content.COMMANDS -> "Słuchając, zobacz siebie, jak wykonujesz każde polecenie po kolei – jak film z Twojego dnia."
     Content.SCENE -> "Opisz obrazek w myślach rząd po rzędzie i policz rzeczy, które się powtarzają."
+    Content.PUTAWAY -> "Odkładaj rzeczy świadomie: powiedz na głos, gdzie kładziesz, i dodaj dziwny obraz (klucze w cukiernicy)."
+    Content.TALK -> "Oglądaj rozmowę jak film i przy każdej liczbie, imieniu i miejscu zatrzymaj na chwilę obraz."
+    Content.PEOPLE -> "Zamień nazwisko w scenę (pan Kowal kuje podkowę), a obok postaw prawdziwy zawód tej osoby."
     Content.CATWORDS -> "Grupuj słowa w kategorie przy zapamiętywaniu – przy przypominaniu przejdź kategorię po kategorii."
 }
 
@@ -705,7 +744,7 @@ private fun ItemsList(items: List<Item>, content: Content, extra: List<String>, 
             }
         }
         Content.GRID, Content.ORDER, Content.NUMBERS, Content.SPOKEN, Content.CARDS, Content.PASSWORD,
-        Content.ROUTE, Content.VERBATIM -> items.forEach { item ->
+        Content.ROUTE, Content.VERBATIM, Content.PUTAWAY -> items.forEach { item ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Mark(item.correct)
                 Text("${item.prompt} ${item.expected}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -720,7 +759,9 @@ private fun ItemsList(items: List<Item>, content: Content, extra: List<String>, 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Mark(item.correct)
                         if (item.prompt.startsWith("face:")) {
-                            FaceView(item.prompt.removePrefix("face:"), 64.dp)
+                            FaceView(item.prompt.removePrefix("face:").substringBefore("|"), 64.dp)
+                            Spacer(Modifier.width(10.dp))
+                            Text(item.prompt.substringAfter("|", ""), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                         } else {
                             Text(item.prompt, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                         }
@@ -831,6 +872,13 @@ fun ResultScreen(
                 color = MaterialTheme.colorScheme.secondary,
             )
         }
+        if (!showDelayed && session.intention != null) {
+            Text(
+                "🔔 Pamiętaj, żeby… ${session.intention}: " + if (session.intentionDone == true) "zrobione, brawo!" else "tym razem uciekło.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (session.intentionDone == true) Palette.Good else MaterialTheme.colorScheme.error,
+            )
+        }
         if (!showDelayed && session.predicted != null) {
             val diff = session.predicted - session.score
             Text(
@@ -931,6 +979,18 @@ fun ResultScreen(
         }
 
         when (val m = session.material) {
+            is Material.PutAway -> {
+                TextButton(onClick = { showMaterial = !showMaterial }) { Text(if (showMaterial) "Ukryj mieszkanie" else "Pokaż mieszkanie") }
+                if (showMaterial) RoomsPlan(content = { r -> m.items.filter { it.cell == r }.map { it.emoji } })
+            }
+            is Material.Conversation -> {
+                TextButton(onClick = { showMaterial = !showMaterial }) { Text(if (showMaterial) "Ukryj rozmowę" else "Pokaż rozmowę") }
+                if (showMaterial) Text(talkById(m.talkId).sentences.joinToString(" "), style = MaterialTheme.typography.bodyLarge)
+            }
+            is Material.People -> {
+                TextButton(onClick = { showMaterial = !showMaterial }) { Text(if (showMaterial) "Ukryj osoby" else "Pokaż osoby") }
+                if (showMaterial) m.people.forEach { Text("${it.name} ${it.surname} – ${it.job}") }
+            }
             is Material.Grid -> {
                 TextButton(onClick = { showMaterial = !showMaterial }) {
                     Text(if (showMaterial) "Ukryj prawidłowe ułożenie" else "Pokaż prawidłowe ułożenie")

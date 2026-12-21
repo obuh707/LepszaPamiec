@@ -31,6 +31,8 @@ sealed interface Screen {
     data object Journal : Screen
     data object Knowledge : Screen
     data object Control : Screen
+    data object Mindful : Screen
+    data object SetupDays : Screen
     data class DelayedRecallScreen(val session: Session, val index: Int) : Screen
 }
 
@@ -38,7 +40,16 @@ sealed interface Screen {
 interface ReviewScheduler {
     fun schedule(timestamp: Long, index: Int, delayMs: Long)
     fun cancel(timestamp: Long, index: Int)
+
+    /** Czy system pokazuje przypomnienia, gdy aplikacja jest zamknięta. */
+    val hasNotifications: Boolean get() = true
+
+    /** Codzienne przypomnienia „3 × 3 minuty” o podanych godzinach; pusta lista wyłącza. */
+    fun mindfulReminders(hours: List<Int>)
 }
+
+/** Wartość „delayedTs” oznaczająca otwarcie z przypomnienia o uważności. */
+const val OPEN_MINDFUL = -1L
 
 /** Cała aplikacja – wspólna dla Androida i Windows. */
 @Composable
@@ -48,6 +59,10 @@ fun App(storage: Storage, reviews: ReviewScheduler, delayedTs: Long = 0L, onDela
 
     // otwarcie z powiadomienia
     LaunchedEffect(delayedTs) {
+        if (delayedTs == OPEN_MINDFUL) {
+            if (screen == Screen.Home) screen = Screen.Mindful // nie przerywamy trwającego treningu
+            onDelayedConsumed()
+        }
         if (delayedTs > 0L) {
             storage.find(delayedTs)?.let { s ->
                 val idx = s.dueReviewIndex(System.currentTimeMillis())
@@ -78,6 +93,7 @@ fun App(storage: Storage, reviews: ReviewScheduler, delayedTs: Long = 0L, onDela
             onJournal = { screen = Screen.Journal },
             onKnowledge = { screen = Screen.Knowledge },
             onControl = { screen = Screen.Control },
+            onMindful = { screen = Screen.Mindful },
         )
         Screen.SettingsScreen -> SettingsScreen(
             storage = storage,
@@ -87,6 +103,7 @@ fun App(storage: Storage, reviews: ReviewScheduler, delayedTs: Long = 0L, onDela
             onEditPegs = { screen = Screen.SetupPegs },
             onEditGsp = { screen = Screen.SetupGsp },
             onDrillGsp = { screen = Screen.DrillGsp },
+            onEditDays = { screen = Screen.SetupDays },
         )
         Screen.SetupGsp -> GspSetupScreen(
             storage = storage,
@@ -108,6 +125,7 @@ fun App(storage: Storage, reviews: ReviewScheduler, delayedTs: Long = 0L, onDela
         )
         Screen.SetupLoci -> LociSetupScreen(storage) { screen = Screen.SettingsScreen }
         Screen.SetupDigits -> DigitImagesSetupScreen(storage) { screen = Screen.SettingsScreen }
+        Screen.SetupDays -> DayPegsSetupScreen(storage) { screen = Screen.SettingsScreen }
         Screen.SetupPegs -> HourPegsSetupScreen(storage) { screen = Screen.SettingsScreen }
         Screen.Warmup -> {
             BackHandler { screen = Screen.Home }
@@ -117,6 +135,7 @@ fun App(storage: Storage, reviews: ReviewScheduler, delayedTs: Long = 0L, onDela
         Screen.Speaking -> SpeakingScreen(storage) { screen = Screen.Home }
         Screen.Puzzles -> PuzzlesScreen(storage) { screen = Screen.Home }
         Screen.Body -> BodyScreen(storage) { screen = Screen.Home }
+        Screen.Mindful -> MindfulScreen(storage, reviews) { screen = Screen.Home }
         Screen.Stats -> StatsScreen(storage) { screen = Screen.Home }
         Screen.Journal -> JournalScreen(storage) { screen = Screen.Home }
         Screen.Knowledge -> KnowledgeScreen(storage) { screen = Screen.Home }

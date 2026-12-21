@@ -31,6 +31,9 @@ enum class Content(val label: String, val allowOverride: Boolean, val inRotation
     COMMANDS("Polecenia ze słuchu", false),
     SCENE("Szczegóły obrazka", true),
     CATWORDS("Słowa z kategorii", false),
+    PUTAWAY("Gdzie to odłożyłem?", false),
+    TALK("Rozmowa", true),
+    PEOPLE("Nazwisko i zawód", true),
     MYLIST("Moja lista", true, inRotation = false),
 }
 
@@ -62,6 +65,11 @@ sealed interface Material {
     data class Commands(val items: List<String>) : Material
     data class Scene(val cells: List<String>, val questions: List<SceneQuestion>) : Material
     data class CatWords(val words: List<String>, val categories: List<String>) : Material
+
+    /** Przedmioty rozłożone przez użytkownika; [GridItem.cell] = numer pokoju, -1 = jeszcze nieodłożony. */
+    data class PutAway(val items: List<GridItem>) : Material
+    data class Conversation(val talkId: String) : Material
+    data class People(val people: List<PersonItem>) : Material
 }
 
 data class DateItem(val year: Int, val event: String)
@@ -110,6 +118,11 @@ fun Material.toJson(): JSONObject = when (this) {
     is Material.Scene -> JSONObject().put("type", "scene").put("cells", JSONArray(cells))
         .put("questions", questions.toJsonArray { JSONObject().put("p", it.prompt).put("e", it.expected).put("acc", JSONArray(it.accepts)) })
     is Material.CatWords -> JSONObject().put("type", "catwords").put("words", JSONArray(words)).put("cats", JSONArray(categories))
+    is Material.PutAway -> JSONObject().put("type", "putaway")
+        .put("items", items.toJsonArray { JSONObject().put("e", it.emoji).put("n", it.name).put("c", it.cell) })
+    is Material.Conversation -> JSONObject().put("type", "talk").put("talkId", talkId)
+    is Material.People -> JSONObject().put("type", "people")
+        .put("people", people.toJsonArray { JSONObject().put("f", it.spec).put("n", it.name).put("s", it.surname).put("j", it.job) })
 }
 
 fun materialFromJson(o: JSONObject): Material = when (o.getString("type")) {
@@ -148,6 +161,13 @@ fun materialFromJson(o: JSONObject): Material = when (o.getString("type")) {
         o.getJSONArray("questions").objectList().map { SceneQuestion(it.getString("p"), it.getString("e"), it.getJSONArray("acc").stringList()) },
     )
     "catwords" -> Material.CatWords(o.getJSONArray("words").stringList(), o.getJSONArray("cats").stringList())
+    "putaway" -> Material.PutAway(
+        o.getJSONArray("items").objectList().map { GridItem(it.getString("e"), it.getString("n"), it.getInt("c")) },
+    )
+    "talk" -> Material.Conversation(o.getString("talkId"))
+    "people" -> Material.People(
+        o.getJSONArray("people").objectList().map { PersonItem(it.getString("f"), it.getString("n"), it.getString("s"), it.getString("j")) },
+    )
     else -> Material.Order(o.getJSONArray("sequence").stringList())
 }
 
@@ -223,6 +243,9 @@ object Levels {
     private val COMMANDS = (2..8).map { Params(it, 0) }
     private val SCENE = listOf(Params(3, 25), Params(4, 20), Params(5, 20), Params(5, 15), Params(6, 15), Params(7, 12))
     private val CATWORDS = listOf(6, 8, 9, 10, 12, 14, 16).map { Params(it, 10 + it * 3) }
+    private val PUTAWAY = listOf(4, 5, 6, 7, 8, 10, 12).map { Params(it, 0) }
+    private val TALK = (4..6).map { Params(it, 0) }
+    private val PEOPLE = (2..6).map { Params(it, it * 15) }
 
     private fun table(c: Content) = when (c) {
         Content.WORDS -> WORDS
@@ -248,6 +271,9 @@ object Levels {
         Content.COMMANDS -> COMMANDS
         Content.SCENE -> SCENE
         Content.CATWORDS -> CATWORDS
+        Content.PUTAWAY -> PUTAWAY
+        Content.TALK -> TALK
+        Content.PEOPLE -> PEOPLE
     }
 
     fun max(c: Content) = table(c).size
@@ -277,6 +303,9 @@ object Levels {
         Content.COMMANDS -> 2 // 3 polecenia
         Content.SCENE -> 1
         Content.CATWORDS -> 2 // 8 słów
+        Content.PUTAWAY -> 3 // 6 rzeczy
+        Content.TALK -> 1 // 4 zdania
+        Content.PEOPLE -> 1 // 2 osoby
     }
 
     fun params(c: Content, level: Int) = table(c)[level.coerceIn(1, max(c)) - 1]
@@ -311,6 +340,9 @@ object Levels {
         Content.COMMANDS -> plural(p.count, "polecenie", "polecenia", "poleceń") + " ze słuchu"
         Content.SCENE -> "${plural(p.count, "pytanie", "pytania", "pytań")}, ${p.seconds} s"
         Content.CATWORDS -> "${plural(p.count, "słowo", "słowa", "słów")}, ${p.seconds} s"
+        Content.PUTAWAY -> plural(p.count, "rzecz", "rzeczy", "rzeczy") + " do odłożenia"
+        Content.TALK -> plural(p.count, "zdanie", "zdania", "zdań") + " ze słuchu"
+        Content.PEOPLE -> "${plural(p.count, "osoba", "osoby", "osób")}, ${p.seconds} s"
     }
 }
 
@@ -364,6 +396,9 @@ fun generateMaterial(c: Content, p: Params, recent: List<Session>): Material = w
     Content.COMMANDS -> Material.Commands(COMMAND_BANK.shuffled().take(p.count))
     Content.SCENE -> generateScene(p.count).let { (cells, qs) -> Material.Scene(cells, qs) }
     Content.CATWORDS -> generateCatWords(p.count).let { (w, c) -> Material.CatWords(w, c) }
+    Content.PUTAWAY -> Material.PutAway(generatePutAway(p.count))
+    Content.TALK -> Material.Conversation(pickTalk(p.count, recent).id)
+    Content.PEOPLE -> Material.People(generatePeople(p.count))
 }
 
 // ---------------------------------------------------------------------------
@@ -533,6 +568,14 @@ fun questionsFor(m: Material): List<Question> = when (m) {
     is Material.Facts -> m.facts.map { f -> Question(f.question, f.answer, f.accepts, exactDigits = f.digits) }
     is Material.Rare -> m.pairs.map { p -> Question("Słowo oznaczające: ${p.target}", p.cue, listOf(stemOf(p.cue))) }
     is Material.Scene -> m.questions.map { q -> Question(q.prompt, q.expected, q.accepts) }
+    is Material.Conversation -> talkById(m.talkId).questions.map { Question(it.question, it.expected, it.accepts) }
+    is Material.People -> m.people.flatMap { p ->
+        listOf(
+            Question("Jak ma na imię?", p.name, listOf(stemOf(p.name)), face = p.spec),
+            Question("Jak się nazywa (nazwisko)?", p.surname, listOf(stemOf(p.surname)), face = p.spec),
+            Question("Kim jest z zawodu?", p.job, listOf(jobStem(p.job)), face = p.spec),
+        )
+    }
     else -> emptyList()
 }
 

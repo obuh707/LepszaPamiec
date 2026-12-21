@@ -47,7 +47,7 @@ enum class Deck(val title: String, val emoji: String) {
     VOCAB("Słówka angielskie", "🔤"),
     RARE("Trudne słowa", "📚"),
     GSP("Moje obrazy GSP (00–99)", "🔢"),
-    DIGITS("Moja „dziesiątka” i zakładki godzinowe", "🕘"),
+    DIGITS("Moja „dziesiątka” i haki (godziny, dni, ciało)", "🕘"),
 }
 
 fun deckCards(d: Deck, s: Settings): List<Flashcard> = when (d) {
@@ -55,7 +55,9 @@ fun deckCards(d: Deck, s: Settings): List<Flashcard> = when (d) {
     Deck.RARE -> RARE_WORDS.map { Flashcard(it.cue, it.target, it.cue) }
     Deck.GSP -> s.gspImages.toSortedMap().map { (k, v) -> Flashcard(k, k, v) }
     Deck.DIGITS -> s.digitImages.mapIndexed { i, v -> Flashcard("d$i", "$i", v) } +
-        s.hourPegs.mapIndexed { i, v -> Flashcard("h$i", "godz. ${i + 7}:00", v) }
+        s.hourPegs.mapIndexed { i, v -> Flashcard("h$i", "godz. ${i + 7}:00", v) } +
+        s.dayPegs.mapIndexed { i, v -> Flashcard("w$i", DAYS[i], v) } +
+        BODY_PEGS.mapIndexed { i, v -> Flashcard("b$i", "ciało, miejsce ${i + 1}.", v) }
 }
 
 fun Storage.leitner(d: Deck): Map<String, LeitnerState> = runCatching {
@@ -322,9 +324,11 @@ fun KnowledgeScreen(storage: Storage, onBack: () -> Unit) {
                         mode = d.name
                     }
                 }
+                HubCard("🌱", "Pięć nowych słów", storage.fiveWordsStatus(today)) { mode = "FIVE" }
                 HubCard("🧭", "Którą technikę wybrać?", "Sytuacje z życia – dobierz najlepszy sposób zapamiętania") { mode = "QUIZ" }
                 HubCard("🧠", "Fakt czy mit?", "Co naprawdę wiadomo o mózgu i pamięci") { mode = "MYTH" }
             }
+            "FIVE" -> FiveWordsScreen(storage) { mode = null }
             "QUIZ" -> QuizScreen("Którą technikę wybrać?", TECHNIQUE_QUIZ) { mode = null }
             "MYTH" -> QuizScreen(
                 "Fakt czy mit?",

@@ -4,6 +4,19 @@
 - **LepszaPamiec-…-Windows.msi** – instalator Windows.
 - **LepszaPamiec-…-Windows-przenosny.zip** – wersja Windows bez instalacji (rozpakuj i uruchom KogniTest.exe).
 
+## Nowości w 1.2
+
+**Nowy dział 🧘 Uważność i skupienie:** skan ciała (5, 10, 20 min), 5‑4‑3‑2‑1, obserwowanie myśli, uważne jedzenie
+i słuchanie, życzliwość, „3 × 3 minuty” z przypomnieniami, obserwacja przedmiotu, śledzenie kulek, bloki skupienia
+10/15/25 min z przerwą, jedna czynność uważnie, przegląd miejsca do skupienia i test uważności raz w miesiącu.
+Liczenie oddechów i skupienie są teraz tutaj, a nie w „Oddech i ruch”.
+
+**Nowe materiały (włącz w Ustawieniach → „Co zapamiętujesz”):** Gdzie to odłożyłem?, Rozmowa, Nazwisko i zawód.
+
+**Trening:** zadanie „Pamiętaj, żeby…” (można wyłączyć), oddech 4–4–4, czytanie na głos, haki na ciele i na dni tygodnia.
+
+**Poza tym:** pięć nowych słów z testem następnego dnia, dzień tygodnia z daty, fluencja z podwójną regułą, droga w myślach.
+
 ## Nowości w 1.1
 
 **Nowe przerywniki (19):** tabela Schultego, Stroop, strzałki, ostatnie słowa zdań, walizka, Simon, pary (memory),

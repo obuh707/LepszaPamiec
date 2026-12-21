@@ -89,6 +89,8 @@ enum class Exercise(val title: String) {
     RUNNING_TOTAL("Bieżący rachunek"),
     REMOTE("Trzy słowa – jedno wspólne"),
     RIDDLES("Zagadki z haczykiem"),
+    DOUBLE_RULE("Fluencja z podwójną regułą"),
+    BALLS("Śledzenie kulek"),
 }
 
 /** Losuje ćwiczenie spośród włączonych w ustawieniach, w miarę możliwości inne niż ostatnio. */
@@ -143,6 +145,8 @@ fun ExerciseHost(exercise: Exercise, onDone: (ExerciseResult) -> Unit) {
         Exercise.RUNNING_TOTAL -> RunningTotalExercise(onDone)
         Exercise.REMOTE -> RemoteAssocExercise(onDone)
         Exercise.RIDDLES -> RiddlesExercise(onDone)
+        Exercise.DOUBLE_RULE -> FluencyExercise(onDone, rule = remember { DOUBLE_RULES.random() })
+        Exercise.BALLS -> BallsExercise(onDone)
     }
 }
 
@@ -513,11 +517,17 @@ fun DigitsExercise(onDone: (ExerciseResult) -> Unit) {
 // ---------------------------------------------------------------------------
 
 @Composable
-fun FluencyExercise(onDone: (ExerciseResult) -> Unit, category: String? = null) {
+fun FluencyExercise(onDone: (ExerciseResult) -> Unit, category: String? = null, rule: DoubleRule? = null) {
+    if (rule != null && category == null) {
+        FluencyExercise(onDone, rule.label, rule)
+        return
+    }
     val letter = remember { "PKSMBDTG".random().toString() }
-    val id = if (category != null) "CATEGORY" else "FLUENCY"
-    val exTitle = if (category != null) Exercise.CATEGORY.title else Exercise.FLUENCY.title
-    val what = category?.let { "kategoria: $it" } ?: "litera: $letter"
+    val kind = if (rule != null) Exercise.DOUBLE_RULE else if (category != null) Exercise.CATEGORY else Exercise.FLUENCY
+    val id = kind.name
+    val exTitle = kind.title
+    val maxWords = if (rule != null) 8 else 15 // dwie reguły naraz są dużo trudniejsze
+    val what = category?.let { if (rule != null) it else "kategoria: $it" } ?: "litera: $letter"
     var left by remember { mutableIntStateOf(60) }
     var running by remember { mutableStateOf(false) }
     val words = remember { mutableStateListOf<String>() }
@@ -539,6 +549,7 @@ fun FluencyExercise(onDone: (ExerciseResult) -> Unit, category: String? = null) 
         val reason = when {
             w.length < (if (category != null) 3 else 2) -> "za krótkie"
             category == null && !normalizeWord(w).startsWith(normalizeWord(letter)) -> "nie zaczyna się na $letter"
+            rule?.check?.invoke(normalizeWord(w)) == false -> "nie spełnia reguły"
             words.any { normalizeWord(it) == normalizeWord(w) } -> "już było"
             else -> null
         }
@@ -586,7 +597,10 @@ fun FluencyExercise(onDone: (ExerciseResult) -> Unit, category: String? = null) 
         step = exStep(), header = exHeader(), title = exTitle,
         instruction = dontRehearse() + "Przez minutę " +
             (if (voiceMode) "mów na głos, wyraźnie i z krótkimi przerwami, " else "wpisuj ") +
-            (if (category != null) {
+            (if (rule != null) {
+                "jak najwięcej: ${rule.label.uppercase()}. " +
+                    (if (rule.check == null) "Słowa, które nie pasują, usuń przyciskiem." else "Aplikacja sprawdzi obie reguły.")
+            } else if (category != null) {
                 "jak najwięcej różnych słów z kategorii: ${category.uppercase()}. Słowa spoza kategorii usuń przyciskiem."
             } else {
                 "jak najwięcej różnych słów na literę $letter (bez imion i nazw miejsc)."
@@ -594,7 +608,7 @@ fun FluencyExercise(onDone: (ExerciseResult) -> Unit, category: String? = null) 
         onNext = {
             onDone(
                 ExerciseResult(
-                    id, "$exTitle (${category ?: letter})", min(words.size, 15), 15,
+                    id, "$exTitle (${category ?: letter})", min(words.size, maxWords), maxWords,
                     "słów: ${words.size} (${if (voiceMode) "głosem" else "klawiaturą"})" +
                         if (rejected.isNotEmpty()) "; odrzucone: ${rejected.joinToString(", ")}" else "",
                 )
@@ -664,7 +678,7 @@ fun FluencyExercise(onDone: (ExerciseResult) -> Unit, category: String? = null) 
         }
         Spacer(Modifier.height(8.dp))
         if (category != null && finished) {
-            Text("Usuń słowa spoza kategorii:", style = MaterialTheme.typography.bodyMedium)
+            Text("Usuń słowa, które nie pasują:", style = MaterialTheme.typography.bodyMedium)
             words.toList().forEachIndexed { i, w ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(w, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))

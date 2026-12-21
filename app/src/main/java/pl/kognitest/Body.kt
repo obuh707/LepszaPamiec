@@ -50,10 +50,12 @@ fun BreathingScreen(
     onSkip: (() -> Unit)? = null,
     inhaleSec: Int = 4,
     exhaleSec: Int = 8,
+    holdSec: Int = 0,
 ) {
     val scale = remember { Animatable(0.45f) }
     var cycle by remember { mutableIntStateOf(0) }
     var inhale by remember { mutableStateOf(true) }
+    var hold by remember { mutableStateOf(false) }
     var count by remember { mutableIntStateOf(inhaleSec) }
     var running by remember { mutableStateOf(false) }
     val finished = cycle >= cycles
@@ -66,6 +68,11 @@ fun BreathingScreen(
             val grow = launch { for (i in inhaleSec downTo 1) { count = i; delay(1000) } }
             scale.animateTo(1f, tween(inhaleSec * 1000, easing = LinearEasing))
             grow.join()
+            if (holdSec > 0) {
+                hold = true
+                for (i in holdSec downTo 1) { count = i; delay(1000) }
+                hold = false
+            }
             inhale = false
             count = exhaleSec
             val shrink = launch { for (i in exhaleSec downTo 1) { count = i; delay(1000) } }
@@ -77,8 +84,11 @@ fun BreathingScreen(
     }
 
     StepScaffold(
-        step = 0, header = header, title = if (inhaleSec == exhaleSec) "Oddech 6 na minutę" else "Spokojny oddech",
-        instruction = if (inhaleSec == exhaleSec) {
+        step = 0, header = header, title = if (holdSec > 0) "Oddech 4–4–4" else if (inhaleSec == exhaleSec) "Oddech 6 na minutę" else "Spokojny oddech",
+        instruction = if (holdSec > 0) {
+            "Wdech przez $inhaleSec sekundy, zatrzymanie przez $holdSec, wydech przez $exhaleSec. Trzy razy – około pół minuty. " +
+                "Jeśli zatrzymanie oddechu jest nieprzyjemne, po prostu oddychaj spokojnie."
+        } else if (inhaleSec == exhaleSec) {
             "Wdech przez $inhaleSec sekund, wydech przez $exhaleSec – około 6 oddechów na minutę. Takie tempo wyrównuje " +
                 "rytm serca i uspokaja. $cycles oddechów to około ${(cycles * (inhaleSec + exhaleSec) + 30) / 60} min."
         } else {
@@ -99,7 +109,7 @@ fun BreathingScreen(
                 when {
                     finished -> "✓"
                     !running -> "▶"
-                    else -> "${if (inhale) "Wdech" else "Wydech"}\n$count"
+                    else -> "${if (hold) "Zatrzymaj" else if (inhale) "Wdech" else "Wydech"}\n$count"
                 },
                 fontSize = 32.sp, fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.headlineMedium.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center),
@@ -198,10 +208,9 @@ fun BodyScreen(storage: Storage, onBack: () -> Unit) {
             1 -> BreathingScreen(onDone = done)
             2 -> MoveScreen(onDone = done)
             3 -> BreathingScreen(onDone = done, cycles = 18, inhaleSec = 5, exhaleSec = 5)
-            4 -> BreathCountScreen(onDone = done)
-            5 -> FocusScreen(storage, onDone = done)
+            4 -> BreathingScreen(onDone = done, cycles = 3, holdSec = 4, exhaleSec = 4)
             else -> HubList(
-                "🧘 Oddech i ruch",
+                "🌬️ Oddech i ruch",
                 "Krótkie przygotowanie przed nauką: spokojny oddech wycisza, a ruch naprzemienny pobudza. " +
                     "Możesz włączyć je też na początku każdego treningu w ustawieniach.",
                 onBack,
@@ -209,8 +218,7 @@ fun BodyScreen(storage: Storage, onBack: () -> Unit) {
                 HubCard("🌬️", "Oddech 4–8", "6 spokojnych oddechów z animowanym kołem – około minuty") { mode = 1 }
                 HubCard("🤸", "Minuta ruchu", "Ćwiczenia naprzemienne: łokieć–kolano, dłoń–pięta, ósemki") { mode = 2 }
                 HubCard("💓", "Oddech 6 na minutę", "5 s wdech, 5 s wydech przez 3 minuty – tempo wyciszające serce") { mode = 3 }
-                HubCard("🔢", "Liczenie oddechów", "Uważność: licz oddechy do 10, po rozproszeniu zacznij od 1") { mode = 4 }
-                HubCard("🎯", "10 minut skupienia", "Jedna czynność bez rozpraszaczy; notuj, kiedy uwaga ucieka") { mode = 5 }
+                HubCard("⏹️", "Oddech 4–4–4", "Wdech, zatrzymanie, wydech – pół minuty na szybkie skupienie") { mode = 4 }
             }
         }
     }
@@ -309,89 +317,6 @@ fun BreathCountScreen(onDone: () -> Unit) {
                 drifts++
                 count = 0
             }, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("Rozproszyłem/am się – od 1") }
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// 10 minut skupienia na jednej czynności + dziennik rozproszeń
-// ---------------------------------------------------------------------------
-
-private val DISTRACTIONS = listOf("📱 telefon", "💭 myśli", "🔊 hałas", "👤 ktoś mi przerwał", "😴 zmęczenie", "🍪 głód / pragnienie")
-
-@Composable
-fun FocusScreen(storage: Storage, onDone: () -> Unit) {
-    val total = 600
-    var left by remember { mutableIntStateOf(total) }
-    var running by remember { mutableStateOf(false) }
-    val log = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
-    val finished = left == 0
-
-    LaunchedEffect(running) {
-        if (!running) return@LaunchedEffect
-        while (left > 0 && running) {
-            delay(1000)
-            left--
-        }
-        running = false
-    }
-
-    fun save() {
-        if (log.isNotEmpty() || finished) {
-            val o = runCatching { org.json.JSONObject(storage.rawString("distractions") ?: "{}") }.getOrDefault(org.json.JSONObject())
-            log.forEach { (k, v) -> o.put(k, o.optInt(k, 0) + v) }
-            storage.putRaw("distractions", o.toString())
-        }
-        onDone()
-    }
-
-    val totals = remember {
-        runCatching {
-            val o = org.json.JSONObject(storage.rawString("distractions") ?: "{}")
-            o.keys().asSequence().associateWith { o.getInt(it) }
-        }.getOrDefault(emptyMap())
-    }
-
-    StepScaffold(
-        step = 0, header = "Skupienie", title = "10 minut jednej czynności",
-        instruction = "Wybierz jedną zwykłą czynność (czytanie, zmywanie, list, nauka) i rób TYLKO ją przez 10 minut – bez " +
-            "telefonu i przełączania się. Gdy uwaga ucieknie, dotknij, co ją odciągnęło, i wróć do zadania. Po kilku sesjach " +
-            "zobaczysz, co rozprasza Cię najczęściej.",
-        onNext = { save() },
-        nextLabel = if (finished) "Zapisz i zakończ" else "Zakończ",
-    ) {
-        Text(
-            "%d:%02d".format(left / 60, left % 60),
-            fontSize = 56.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-        )
-        LinearProgressIndicator(progress = { 1f - left.toFloat() / total }, modifier = Modifier.fillMaxWidth())
-        Spacer(Modifier.height(12.dp))
-        if (!running && !finished) {
-            androidx.compose.material3.Button(onClick = { running = true }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                Text(if (left == total) "Start" else "Wznów")
-            }
-        } else if (running) {
-            androidx.compose.material3.OutlinedButton(onClick = { running = false }, modifier = Modifier.fillMaxWidth()) { Text("Pauza") }
-        }
-        Spacer(Modifier.height(8.dp))
-        Text("Co mnie rozproszyło:", style = MaterialTheme.typography.titleSmall)
-        DISTRACTIONS.chunked(2).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                row.forEach { d ->
-                    androidx.compose.material3.OutlinedButton(
-                        onClick = { log[d] = (log[d] ?: 0) + 1 },
-                        modifier = Modifier.weight(1f).padding(vertical = 2.dp),
-                    ) { Text(d + (log[d]?.let { " ×$it" } ?: "")) }
-                }
-            }
-        }
-        if (totals.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Dotąd najczęściej: " + totals.entries.sortedByDescending { it.value }.take(3).joinToString { "${it.key} (${it.value})" },
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

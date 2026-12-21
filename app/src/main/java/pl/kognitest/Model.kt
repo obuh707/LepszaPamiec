@@ -133,6 +133,9 @@ data class Session(
     val vividness: Int? = null,
     /** Czas trwania treningu w sekundach. */
     val durationSec: Int? = null,
+    /** Zadanie „Pamiętaj, żeby…” i czy zostało wykonane. */
+    val intention: String? = null,
+    val intentionDone: Boolean? = null,
 ) {
     val score: Int get() = items.count { it.correct }
     val total: Int get() = items.size
@@ -162,6 +165,7 @@ data class Session(
             is Material.Text -> "Tekst: „${storyById(m.storyId).title}”"
             is Material.MyList -> "Moja lista: ${m.title}"
             is Material.Facts -> "Fakty o osobie: ${m.name}"
+            is Material.Conversation -> "Rozmowa: ${talkById(m.talkId).title}"
             is Material.Verbatim -> "Tekst dosłownie: ${verbatimById(m.textId).title}"
             else -> content.label
         }
@@ -199,6 +203,8 @@ data class Session(
             predicted?.let { o.put("predicted", it) }
             vividness?.let { o.put("vividness", it) }
             durationSec?.let { o.put("duration", it) }
+            intention?.let { o.put("intention", it) }
+            intentionDone?.let { o.put("intentionDone", it) }
             if (hints.isNotEmpty()) {
                 o.put("hints", JSONArray().also { a -> hints.forEach { h -> a.put(JSONObject().put("l", h.label).put("n", h.added)) } })
             }
@@ -257,6 +263,8 @@ data class Session(
                 predicted = if (o.has("predicted")) o.getInt("predicted") else null,
                 vividness = if (o.has("vividness")) o.getInt("vividness") else null,
                 durationSec = if (o.has("duration")) o.getInt("duration") else null,
+                intention = o.optString("intention", "").ifEmpty { null },
+                intentionDone = if (o.has("intentionDone")) o.getBoolean("intentionDone") else null,
             )
         }
 
@@ -344,12 +352,29 @@ data class Settings(
     val askWhy: Boolean = false,
     /** Przy zapamiętywaniu list: pierwsze litery do ułożenia akronimu. */
     val showAcronym: Boolean = false,
+    /** Haki na ciele zamiast własnej ścieżki. */
+    val useBodyPegs: Boolean = false,
+    /** Obrazy dni tygodnia (poniedziałek–niedziela) w planie dnia. */
+    val dayPegs: List<String> = DEFAULT_DAY_PEGS,
+    /** Zadanie „Pamiętaj, żeby…” w trakcie treningu. */
+    val intentions: Boolean = true,
+    /** Zachęta do czytania materiału na głos. */
+    val readAloud: Boolean = false,
+    /** Pół minuty oddechu 4–4–4 przed treningiem. */
+    val breath444: Boolean = false,
 ) {
     /** Miejsca ścieżki, jeśli metoda jest włączona i ścieżka ma przynajmniej 3 miejsca. */
-    val activeLoci: List<String> get() = if (useLoci && lociPlaces.size >= 3) lociPlaces else emptyList()
+    val activeLoci: List<String> get() = when {
+        useBodyPegs -> BODY_PEGS
+        useLoci && lociPlaces.size >= 3 -> lociPlaces
+        else -> emptyList()
+    }
 
     /** Zakładka dla godziny (7–22) albo null. */
     fun pegFor(hour: Int): String? = if (usePegs && hour in 7..22) hourPegs.getOrNull(hour - 7) else null
+
+    /** Hak dla dnia tygodnia albo null. */
+    fun dayPegFor(day: String): String? = if (usePegs) dayPegs.getOrNull(DAYS.indexOf(day)) else null
 }
 
 /** Odstępy powtórek od zakończenia treningu. */
@@ -510,6 +535,11 @@ class Storage(private val prefs: KeyValueStore) {
             askPrediction = prefs.getBoolean("askPrediction", true),
             askWhy = prefs.getBoolean("askWhy", false),
             showAcronym = prefs.getBoolean("showAcronym", false),
+            useBodyPegs = prefs.getBoolean("useBodyPegs", false),
+            dayPegs = readList("dayPegs")?.takeIf { it.size == 7 } ?: DEFAULT_DAY_PEGS,
+            intentions = prefs.getBoolean("intentions", true),
+            readAloud = prefs.getBoolean("readAloud", false),
+            breath444 = prefs.getBoolean("breath444", false),
         )
     }
 
@@ -541,6 +571,11 @@ class Storage(private val prefs: KeyValueStore) {
             .putBoolean("askPrediction", s.askPrediction)
             .putBoolean("askWhy", s.askWhy)
             .putBoolean("showAcronym", s.showAcronym)
+            .putBoolean("useBodyPegs", s.useBodyPegs)
+            .putString("dayPegs", JSONArray(s.dayPegs).toString())
+            .putBoolean("intentions", s.intentions)
+            .putBoolean("readAloud", s.readAloud)
+            .putBoolean("breath444", s.breath444)
             .apply()
     }
 

@@ -107,4 +107,7 @@ val Content.emoji: String
         Content.COMMANDS -> "🗣️"
         Content.SCENE -> "🏞️"
         Content.CATWORDS -> "🗂️"
+        Content.PUTAWAY -> "🏠"
+        Content.TALK -> "💬"
+        Content.PEOPLE -> "👥"
     }

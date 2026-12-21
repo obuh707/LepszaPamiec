@@ -349,7 +349,13 @@ fun rememberSpeaker(): Speaker {
 @Suppress("UNUSED_PARAMETER")
 fun rememberNotificationPermission(onResult: (Boolean) -> Unit): () -> Unit = {}
 
+/** Na komputerze wygaszaniem ekranu steruje Windows. */
+@Composable
+fun KeepScreenOn() = Unit
+
 object NoReviewScheduler : ReviewScheduler {
     override fun schedule(timestamp: Long, index: Int, delayMs: Long) = Unit
     override fun cancel(timestamp: Long, index: Int) = Unit
+    override val hasNotifications: Boolean get() = false
+    override fun mindfulReminders(hours: List<Int>) = Unit
 }

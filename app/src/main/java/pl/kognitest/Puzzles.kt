@@ -417,6 +417,9 @@ fun PuzzlesScreen(storage: Storage, onBack: () -> Unit) {
         PuzzleItem("↩️", "Literowanie wspak", "Zapamiętaj słowo i wpisz je od tyłu") { SpellBackExercise(it) },
         PuzzleItem("🗣️", "Słowa na litery imienia", "Po trzy słowa na każdą literę") { NameLettersExercise(it) },
         PuzzleItem("🍎", "Fluencja kategorii", "Minuta słów z jednej kategorii") { FluencyExercise(it, category = remember { FLUENCY_CATEGORIES.random() }) },
+        PuzzleItem("🍓", "Fluencja z podwójną regułą", "Np. czerwone owoce albo słowa na 4 litery zakończone na K") { FluencyExercise(it, rule = remember { DOUBLE_RULES.random() }) },
+        PuzzleItem("🔵", "Śledzenie kulek", "Pilnuj wzrokiem kilku kulek w tłumie") { BallsExercise(it) },
+        PuzzleItem("📅", "Jaki to dzień tygodnia?", "Oblicz w pamięci dzień dla podanej daty") { DayOfWeekExercise(it) },
         PuzzleItem("📣", "Liczenie na głos", "Od 1 do 50 jak najszybciej") { CountAloudExercise(it) },
         PuzzleItem("⚡", "Szybkie działania", "20 prostych działań na czas") { SpeedMathExercise(it) },
         PuzzleItem("🛒", "Bieżący rachunek", "Sumuj ceny zakupów w pamięci") { RunningTotalExercise(it) },
@@ -452,7 +455,7 @@ fun PuzzlesScreen(storage: Storage, onBack: () -> Unit) {
     HubList(
         "🧩 Łamigłówki i ćwiczenia",
         "Myślenie liczbowe i logiczne, uwaga, szybkość i pamięć robocza. Każde ćwiczenie zajmuje 1–3 minuty. " +
-            "Wszystkie (poza drabinkami i sudoku 6×6) mogą też wypaść jako przerywnik w treningu.",
+            "Prawie wszystkie mogą też wypaść jako przerywnik w treningu.",
         onBack,
     ) {
         items.forEachIndexed { i, item ->

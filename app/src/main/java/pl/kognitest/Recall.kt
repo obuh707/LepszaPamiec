@@ -103,6 +103,15 @@ fun RecallFor(material: Material, step: Int, settings: Settings, onDone: (Recall
         is Material.MyList -> WordsRecallScreen(material.items.size, step, settings.activeLoci) {
             onDone(myListOutcome(material.items, it))
         }
+        is Material.PutAway -> PutAwayRecallScreen(material.items, step, onDone)
+        is Material.Conversation -> QuestionsScreen(
+            questionsFor(material), step, "Pytania do rozmowy",
+            "Odpowiedz krótko – wystarczy jedno słowo albo liczba.", onDone,
+        )
+        is Material.People -> QuestionsScreen(
+            questionsFor(material), step, "Kto to jest?",
+            "Podaj imię, nazwisko albo zawód tej osoby.", onDone,
+        )
         is Material.Grid -> GridRecallScreen(material, step, onDone)
         is Material.Text -> QuestionsScreen(
             questionsFor(material), step, "Pytania do tekstu",
@@ -354,7 +363,7 @@ fun QuestionsScreen(
 
     fun next() {
         val a = input.trim()
-        items.add(Item(q.face?.let { "face:$it" } ?: q.prompt, q.expected, a, gradeQuestion(q, a)))
+        items.add(Item(q.face?.let { "face:$it|${q.prompt}" } ?: q.prompt, q.expected, a, gradeQuestion(q, a)))
         input = ""
         voice.partial = ""
         if (last) {

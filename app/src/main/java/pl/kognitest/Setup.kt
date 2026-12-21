@@ -133,6 +133,25 @@ fun DigitImagesSetupScreen(storage: Storage, onBack: () -> Unit) {
 }
 
 @Composable
+fun DayPegsSetupScreen(storage: Storage, onBack: () -> Unit) {
+    val s = remember { storage.settings() }
+    ListSetupScreen(
+        title = "Haki na dni tygodnia",
+        intro = "Każdemu dniowi przypisz stały obraz – propozycje brzmią podobnie do nazwy dnia (wtorek – worek, " +
+            "niedziela – niedźwiedź). Sprawę łączysz w wyobraźni z obrazem dnia i godziny: dentysta wyskakuje z worka.",
+        labels = listOf("pon.", "wt.", "śr.", "czw.", "pt.", "sob.", "nd."),
+        initial = s.dayPegs,
+        placeholders = DEFAULT_DAY_PEGS,
+        onSave = { list ->
+            storage.saveSettings(s.copy(dayPegs = list.mapIndexed { i, v -> v.ifBlank { DEFAULT_DAY_PEGS[i] } }))
+            onBack()
+        },
+        onBack = onBack,
+        onDefaults = { DEFAULT_DAY_PEGS },
+    )
+}
+
+@Composable
 fun HourPegsSetupScreen(storage: Storage, onBack: () -> Unit) {
     val s = remember { storage.settings() }
     ListSetupScreen(

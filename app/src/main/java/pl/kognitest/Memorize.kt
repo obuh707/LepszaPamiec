@@ -35,6 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
+/** Czy przypominać o czytaniu materiału na głos (ustawienie; tylko materiał słowny). */
+val LocalReadAloud = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 /** Ekran zapamiętywania z odliczaniem; po czasie automatycznie przechodzi dalej. */
 @Composable
 fun TimedMemorize(
@@ -50,6 +53,7 @@ fun TimedMemorize(
     var left by remember { mutableIntStateOf(seconds) }
     val tip = remember { STRONG_IMAGE_TIPS.random() }
     val done by rememberUpdatedState(onDone)
+    val aloud = LocalReadAloud.current
 
     LaunchedEffect(Unit) {
         while (left > 0) {
@@ -74,6 +78,12 @@ fun TimedMemorize(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (aloud) {
+            Text(
+                "📢 Przeczytaj wszystko na głos – wymówione słowa pamięta się lepiej niż przeczytane po cichu.",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary,
+            )
+        }
         Spacer(Modifier.height(12.dp))
         content()
     }
@@ -269,6 +279,8 @@ fun MemorizeFor(
     settings: Settings,
     step: Int = 1,
     headerText: String? = null,
+    /** Materiał uzupełniony przez użytkownika (np. wybrane pokoje). */
+    onMaterial: (Material) -> Unit = {},
     onDone: () -> Unit,
 ) {
     val loci = settings.activeLoci
@@ -339,6 +351,9 @@ fun MemorizeFor(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
+                    settings.dayPegFor(e.day)?.let {
+                        Text("${e.day}: $it", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
+                    }
                     Text(e.task, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 }
             }
@@ -499,6 +514,31 @@ fun MemorizeFor(
         ) {
             ListExtras(material.words, settings)
             NumberedLines(material.words)
+        }
+
+        is Material.PutAway -> PutAwayMemorizeScreen(material.items, if (step <= 0) 0 else 1, header) {
+            onMaterial(Material.PutAway(it))
+            onDone()
+        }
+
+        is Material.Conversation -> TalkMemorizeScreen(talkById(material.talkId), if (step <= 0) 0 else 1, header, onDone)
+
+        is Material.People -> TimedMemorize(
+            title = "Poznaj ${plural(material.people.size, "osobę", "osoby", "osób")}",
+            instruction = "Zapamiętaj imię, nazwisko i zawód. Uwaga: nazwisko brzmi jak inny zawód! Zobacz je jak obraz " +
+                "(pan Kowal kuje podkowę) i połącz z twarzą i prawdziwym zawodem.",
+            seconds = seconds, nextLabel = "Zapamiętałem/am – dalej", onDone = onDone, step = step, header = header,
+        ) {
+            material.people.forEach { p ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FaceView(p.spec, 96.dp)
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("${p.name} ${p.surname}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("zawód: ${p.job}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
         }
 
         is Material.Faces -> TimedMemorize(

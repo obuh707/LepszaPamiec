@@ -146,6 +146,16 @@ fun rememberSpeaker(): Speaker {
     }
 }
 
+/** Ekran nie gaśnie, dopóki ten element jest widoczny (prowadzone ćwiczenia, bloki skupienia). */
+@Composable
+fun KeepScreenOn() {
+    val view = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+}
+
 /** Zwraca funkcję, która (na Androidzie 13+) prosi o zgodę na powiadomienia. */
 @Composable
 fun rememberNotificationPermission(onResult: (Boolean) -> Unit): () -> Unit {

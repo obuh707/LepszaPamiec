@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-private enum class SpeakMode { MENU, STRUCTURE, SPINE, SENTENCE, PARAPHRASE, WRONGNAME, TEACH, USES, MEMORIES }
+private enum class SpeakMode { MENU, STRUCTURE, SPINE, SENTENCE, PARAPHRASE, WRONGNAME, TEACH, USES, MEMORIES, ROUTE }
 
 @Composable
 fun SpeakingScreen(storage: Storage, onBack: () -> Unit) {
@@ -85,6 +85,7 @@ fun SpeakingScreen(storage: Storage, onBack: () -> Unit) {
                 HubCard("👩‍🏫", "Wyjaśnij komuś", "Przeczytaj historyjkę i opowiedz ją tak, by zrozumiało dziecko") { mode = SpeakMode.TEACH }
                 HubCard("🔧", "Nietypowe zastosowania", "Minuta pomysłów: do czego jeszcze może służyć ten przedmiot?") { mode = SpeakMode.USES }
                 HubCard("🕰️", "Wspomnienia", "Pytanie o Twoje życie – opowiedz ze szczegółami") { mode = SpeakMode.MEMORIES }
+                HubCard("🧭", "Droga w myślach", "Opisz z pamięci trasę z domu, ulica po ulicy") { mode = SpeakMode.ROUTE }
                 if (history.isNotEmpty()) {
                     SectionCard("Ostatnie wypowiedzi") {
                         history.take(6).forEach { r ->
@@ -106,6 +107,7 @@ fun SpeakingScreen(storage: Storage, onBack: () -> Unit) {
             SpeakMode.PARAPHRASE -> Paraphrase(onSave = ::save, onAgain = { run++ }, onBack = back)
             SpeakMode.TEACH -> TeachBack(onSave = ::save, onAgain = { run++ }, onBack = back)
             SpeakMode.USES -> AlternativeUses(onSave = ::save, onAgain = { run++ }, onBack = back)
+            SpeakMode.ROUTE -> RouteInMind(onSave = ::save, onAgain = { run++ }, onBack = back)
             SpeakMode.MEMORIES -> Memories(onSave = ::save, onAgain = { run++ }, onBack = back)
             SpeakMode.WRONGNAME -> CompositionLocalProvider(LocalStandalone provides true) {
                 val r = exResult
@@ -858,6 +860,60 @@ private fun Memories(onSave: (SpeakingResult) -> Unit, onAgain: () -> Unit, onBa
                 onSave(
                     SpeakingResult(
                         System.currentTimeMillis(), "Wspomnienia", wordCount(transcript),
+                        if (spoken > 0) wordCount(transcript) * 60 / spoken else 0,
+                        countFillers(transcript).values.sum(), rating, 5,
+                    )
+                )
+            },
+            onAgain = onAgain, onBack = onBack,
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Droga w myślach
+// ---------------------------------------------------------------------------
+
+private val ROUTE_PROMPTS = listOf(
+    "Z domu do najbliższej apteki", "Z domu do ulubionej kawiarni lub restauracji", "Z domu na dworzec albo przystanek autobusowy",
+    "Z domu do sklepu, w którym robisz zakupy", "Z domu do przychodni", "Z domu do najbliższego parku",
+    "Z domu do kogoś z rodziny lub przyjaciół", "Droga do szkoły, do której chodziłeś/aś w dzieciństwie",
+    "Z domu na pocztę lub do paczkomatu", "Z domu do miejsca, w którym najchętniej spacerujesz",
+)
+
+@Composable
+private fun RouteInMind(onSave: (SpeakingResult) -> Unit, onAgain: () -> Unit, onBack: () -> Unit) {
+    var prompt by remember { mutableStateOf(ROUTE_PROMPTS.random()) }
+    var phase by remember { mutableIntStateOf(0) }
+    var transcript by remember { mutableStateOf("") }
+    var spoken by remember { mutableIntStateOf(0) }
+
+    when (phase) {
+        0 -> StepScaffold(
+            step = 0, header = "Droga w myślach", title = prompt,
+            instruction = "Zobacz drogę w wyobraźni, zanim zaczniesz mówić. Potem opowiedz ją na głos krok po kroku: nazwy ulic, skręty, " +
+                "przystanki, sklepy i budynki po drodze. To ćwiczy pamięć przestrzenną. Na koniec możesz sprawdzić trasę na mapie.",
+            onNext = { phase = 1 }, nextLabel = "Opowiadam",
+        ) {
+            TextButton(onClick = { prompt = ROUTE_PROMPTS.filter { it != prompt }.random() }) { Text("Inny cel") }
+        }
+        1 -> TimedSpeech(
+            header = "Droga w myślach", title = prompt, seconds = 90,
+            hint = { Text("Od drzwi: w którą stronę? Jaka ulica? Co mijasz po lewej i po prawej?", style = MaterialTheme.typography.bodyLarge) },
+        ) { t, s ->
+            transcript = t
+            spoken = s
+            phase = 2
+        }
+        else -> SpeechSummary(
+            title = "Twoja droga",
+            transcript = transcript, spokenSeconds = spoken,
+            extra = {},
+            askRating = true,
+            onFinish = { rating ->
+                onSave(
+                    SpeakingResult(
+                        System.currentTimeMillis(), "Droga w myślach", wordCount(transcript),
                         if (spoken > 0) wordCount(transcript) * 60 / spoken else 0,
                         countFillers(transcript).values.sum(), rating, 5,
                     )

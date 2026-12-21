@@ -73,6 +73,9 @@ fun StatsScreen(storage: Storage, onBack: () -> Unit) {
     val bySleep = remember { groupStats(sessions) { s -> lifestyle[s.date().toEpochDay()]?.sleep?.let { sleepLabel(it) } } }
     val byMove = remember { groupStats(sessions) { s -> lifestyle[s.date().toEpochDay()]?.move?.let { moveLabel(it) } } }
     val byStress = remember { groupStats(sessions) { s -> lifestyle[s.date().toEpochDay()]?.stress?.let { "Stres $it" } } }
+    val mindDays = remember { storage.mindfulDays() }
+    val byMindful = remember { groupStats(sessions) { s -> if (mindDays.isEmpty()) null else if (s.date().toEpochDay() in mindDays) "Dzień z ćwiczeniem uważności" else "Dzień bez ćwiczenia" } }
+    val intentions = remember { sessions.mapNotNull { it.intentionDone } }
     val calibration = remember { calibration(sessions) }
     val hours = remember { trainingHours(sessions, storage) }
     val insights = listOfNotNull(
@@ -82,6 +85,7 @@ fun StatsScreen(storage: Storage, onBack: () -> Unit) {
         insight(byVivid, "Wyrazistość obrazów"),
         insight(bySleep, "Sen"),
         insight(byMove, "Ruch"),
+        insight(byMindful, "Uważność"),
     )
     HubList(
         "📊 Statystyki",
@@ -116,6 +120,11 @@ fun StatsScreen(storage: Storage, onBack: () -> Unit) {
                 Text(c, style = MaterialTheme.typography.bodyLarge)
             }
         }
+        if (intentions.isNotEmpty()) {
+            SectionCard("🔔 Pamiętaj, żeby…") {
+                Text("Wykonane zamiary: ${intentions.count { it }} z ${intentions.size}", style = MaterialTheme.typography.bodyLarge)
+            }
+        }
         StatsSection("Technika", byTechnique, "Brak danych – wybierz technikę w refleksji po treningu.")
         StatsSection("Pora dnia", byTime, "")
         StatsSection("Energia", byEnergy, "Brak danych – oceń energię w refleksji po treningu.")
@@ -124,6 +133,7 @@ fun StatsScreen(storage: Storage, onBack: () -> Unit) {
         StatsSection("Sen poprzedniej nocy", bySleep, "Brak danych – wypełniaj dziennik stylu życia (📔 Dziennik).")
         StatsSection("Ruch tego dnia", byMove, "")
         StatsSection("Stres tego dnia", byStress, "")
+        StatsSection("Uważność tego dnia", byMindful, "Brak danych – zrób ćwiczenie z działu 🧘 Uważność i skupienie.")
     }
 }
 
@@ -175,6 +185,7 @@ fun expectedItems(m: Material): Int = when (m) {
     is Material.Verbatim -> verbatimById(m.textId).text.split(Regex("\\s+")).count { w -> w.any(Char::isLetterOrDigit) }
     is Material.Commands -> m.items.size
     is Material.CatWords -> m.words.size
+    is Material.PutAway -> m.items.size
     else -> questionsFor(m).size
 }
 
