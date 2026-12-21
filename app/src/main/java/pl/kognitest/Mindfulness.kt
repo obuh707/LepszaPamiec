@@ -467,7 +467,7 @@ private fun ObjectExercise(onDone: (ExerciseResult) -> Unit) {
             onNext = { phase = 2 }, nextLabel = "Schowany – dalej",
         ) {}
         2 -> QuestionsScreen(
-            OBJECT_QUESTIONS.map { Question(it, "", emptyList()) }, 0, "Opis z pamięci",
+            OBJECT_QUESTIONS.map { Question(it, "", emptyList()) }, -4, "Opis z pamięci",
             "Opisz przedmiot tak dokładnie, jak potrafisz.",
         ) { o ->
             answers.addAll(o.items.map { it.copy(correct = false) })
