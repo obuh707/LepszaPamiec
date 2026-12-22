@@ -9,6 +9,7 @@
 
     <!-- Android 11+: pozwala znaleźć systemową usługę rozpoznawania mowy -->
     <queries>
+        <package android:name="pl.lepszytrener" />
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
@@ -32,5 +33,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Wyniki dla aplikacji Lepszy Trener: tylko odczyt, dostęp sprawdzany po podpisie. -->
+        <provider
+            android:name=".TrenerProvider"
+            android:authorities="${applicationId}.trener"
+            android:exported="true" />
     </application>
 </manifest>

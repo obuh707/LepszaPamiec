@@ -19,6 +19,7 @@ kotlin {
         "**/Delayed.kt",
         "**/SpeechInput.kt",
         "**/PlatformAndroid.kt",
+        "**/TrenerProvider.kt",
     )
 }
 
