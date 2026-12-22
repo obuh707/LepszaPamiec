@@ -4,6 +4,11 @@
 - **LepszaPamiec-…-Windows.msi** – instalator Windows.
 - **LepszaPamiec-…-Windows-przenosny.zip** – wersja Windows bez instalacji (rozpakuj i uruchom KogniTest.exe).
 
+## Nowości w 1.2.1
+
+**Połączenie z aplikacją Lepszy Trener (Android):** Trener sam zalicza trening pamięci i pokazuje wyniki w postępach.
+Odczytuje tylko datę treningu i procent zapamiętanych.
+
 ## Nowości w 1.2
 
 **Nowy dział 🧘 Uważność i skupienie:** skan ciała (5, 10, 20 min), 5‑4‑3‑2‑1, obserwowanie myśli, uważne jedzenie
