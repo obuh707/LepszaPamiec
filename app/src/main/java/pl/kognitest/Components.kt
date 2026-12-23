@@ -20,6 +20,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
@@ -57,7 +58,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.max
 
-/** Wspólny układ kroku treningu: postęp, nagłówek, instrukcja, treść, opcjonalny przycisk „Dalej”. */
+/**
+ * Wspólny układ kroku treningu: postęp, nagłówek, instrukcja, treść, opcjonalny przycisk „Dalej”.
+ * [compact] – instrukcja schowana pod „ⓘ Instrukcja”, żeby zostało miejsce na planszę.
+ * [onStart] – najpierw sama instrukcja z przyciskiem „Zaczynam”, a treść (już w układzie compact) dopiero po nim.
+ */
 @Composable
 fun StepScaffold(
     step: Int,
@@ -68,24 +73,54 @@ fun StepScaffold(
     nextEnabled: Boolean = true,
     nextLabel: String = "Dalej",
     scrollable: Boolean = true,
+    compact: Boolean = false,
+    onStart: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    KeepScreenOn()
+    var started by remember { mutableStateOf(onStart == null) }
+    var showInfo by remember { mutableStateOf(false) }
+    val small = compact || (onStart != null && started)
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         if (step > 0) {
             LinearProgressIndicator(progress = { step / 3f }, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
         }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (step > 0) "Krok $step z 3 · $header" else header,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f),
+            )
+            if (small && instruction != null) {
+                Text(
+                    if (showInfo) "ⓘ Ukryj" else "ⓘ Instrukcja",
+                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { showInfo = !showInfo }.padding(horizontal = 8.dp, vertical = 6.dp),
+                )
+            }
+        }
         Text(
-            if (step > 0) "Krok $step z 3 · $header" else header,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
+            title, fontWeight = FontWeight.SemiBold,
+            style = if (small) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
         )
-        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-        if (instruction != null) {
+        if (instruction != null && (!small || showInfo)) {
             Spacer(Modifier.height(8.dp))
             InstructionCard(instruction)
         }
-        Spacer(Modifier.height(12.dp))
+        if (!started) {
+            Spacer(Modifier.weight(1f))
+            Button(
+                onClick = {
+                    started = true
+                    onStart?.invoke()
+                },
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+            ) { Text("Zaczynam", fontSize = 18.sp) }
+            return@Column
+        }
+        Spacer(Modifier.height(if (small) 6.dp else 12.dp))
         val inner = if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier
         Column(Modifier.weight(1f).fillMaxWidth().then(inner)) {
             content()
@@ -98,6 +133,17 @@ fun StepScaffold(
                 modifier = Modifier.fillMaxWidth().height(56.dp),
             ) { Text(nextLabel, fontSize = 18.sp) }
         }
+    }
+}
+
+/**
+ * Plansza w całości widoczna: szerokość dopasowana do wolnego miejsca ([ratio] = szerokość / wysokość).
+ * Działa tylko w układzie bez przewijania (scrollable = false).
+ */
+@Composable
+fun ColumnScope.FitBoard(ratio: Float = 1f, content: @Composable () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.width(minOf(maxWidth, maxHeight * ratio))) { content() }
     }
 }
 

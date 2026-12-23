@@ -431,8 +431,7 @@ fun GridRecallScreen(m: Material.Grid, step: Int, onDone: (RecallOutcome) -> Uni
     StepScaffold(
         step = step, header = recallHeader(step),
         title = "Rozłóż przedmioty",
-        instruction = "Dotknij przedmiotu pod planszą, a potem pola, na którym leżał. Dotknięcie zajętego pola " +
-            "podnosi z niego przedmiot (albo zamienia go z trzymanym).",
+        instruction = "Dotknij przedmiotu, a potem pola, na którym leżał. Zajęte pole oddaje przedmiot.",
         onNext = {
             val items = m.items.map { g ->
                 val cell = placed.entries.firstOrNull { it.value == g.emoji }?.key
@@ -444,8 +443,10 @@ fun GridRecallScreen(m: Material.Grid, step: Int, onDone: (RecallOutcome) -> Uni
             onDone(RecallOutcome(items))
         },
         nextLabel = if (allPlaced) "Sprawdź wynik" else "Sprawdź (nie wszystko rozłożone)",
+        scrollable = false,
+        compact = true,
     ) {
-        GridView(
+        FitBoard { GridView(
             m.size, placed.toMap(),
             onCellClick = { idx ->
                 val sel = selected
@@ -458,7 +459,7 @@ fun GridRecallScreen(m: Material.Grid, step: Int, onDone: (RecallOutcome) -> Uni
                     selected = cur
                 }
             },
-        )
+        ) }
         Spacer(Modifier.height(12.dp))
         Text(
             selected?.let { "Trzymasz: $it ${names[it] ?: ""} – dotknij pola" } ?: "Wybierz przedmiot:",
@@ -466,7 +467,8 @@ fun GridRecallScreen(m: Material.Grid, step: Int, onDone: (RecallOutcome) -> Uni
             color = if (selected != null) MaterialTheme.colorScheme.primary else Color.Unspecified,
         )
         Spacer(Modifier.height(6.dp))
-        left.chunked(4).forEach { row ->
+        // stała wysokość – plansza nie zmienia rozmiaru, gdy rzeczy ubywa
+        Column(Modifier.height(((m.items.size + 3) / 4 * 70).dp)) { left.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { e ->
                     OutlinedButton(
@@ -477,7 +479,7 @@ fun GridRecallScreen(m: Material.Grid, step: Int, onDone: (RecallOutcome) -> Uni
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
             Spacer(Modifier.height(6.dp))
-        }
+        } }
     }
 }
 

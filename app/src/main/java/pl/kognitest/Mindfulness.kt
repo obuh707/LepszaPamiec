@@ -583,6 +583,8 @@ fun BallsExercise(onDone: (ExerciseResult) -> Unit, rounds: Int = 3, startLevel:
             3 -> "Sprawdź (${picked.size}/${chosen.size})"
             else -> if (round == rounds - 1) "Dalej" else "Następna runda"
         },
+        scrollable = false,
+        compact = phase > 0,
     ) {
         Text(
             when (phase) {
@@ -595,8 +597,9 @@ fun BallsExercise(onDone: (ExerciseResult) -> Unit, rounds: Int = 3, startLevel:
             style = MaterialTheme.typography.titleMedium, modifier = Modifier.align(Alignment.CenterHorizontally),
         )
         Spacer(Modifier.height(8.dp))
+        if (phase > 0) FitBoard {
         Canvas(
-            Modifier.widthIn(max = 520.dp).fillMaxWidth().aspectRatio(1f).align(Alignment.CenterHorizontally)
+            Modifier.fillMaxWidth().aspectRatio(1f)
                 .pointerInput(phase) {
                     if (phase == 3) {
                         detectTapGestures { p ->
@@ -610,7 +613,6 @@ fun BallsExercise(onDone: (ExerciseResult) -> Unit, rounds: Int = 3, startLevel:
         ) {
             frame // odczyt stanu: nowa klatka = nowe rysowanie
             drawRoundRect(board, cornerRadius = CornerRadius(20.dp.toPx()))
-            if (phase == 0) return@Canvas
             val r = BallField.RADIUS * size.width
             for (i in 0 until BALL_COUNT) {
                 val c = Offset(field.x[i] * size.width, field.y[i] * size.height)
@@ -623,6 +625,7 @@ fun BallsExercise(onDone: (ExerciseResult) -> Unit, rounds: Int = 3, startLevel:
                 drawCircle(color, r, c)
                 if (phase >= 3 && i in picked) drawCircle(Palette.Text, r, c, style = Stroke(4.dp.toPx()))
             }
+        }
         }
     }
 }

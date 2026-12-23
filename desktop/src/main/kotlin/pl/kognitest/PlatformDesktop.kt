@@ -349,9 +349,24 @@ fun rememberSpeaker(): Speaker {
 @Suppress("UNUSED_PARAMETER")
 fun rememberNotificationPermission(onResult: (Boolean) -> Unit): () -> Unit = {}
 
-/** Na komputerze wygaszaniem ekranu steruje Windows. */
+private var screenOnRequests = 0
+
+/** Prosi Windows, żeby nie wygaszał ekranu ani nie usypiał komputera (ES_CONTINUOUS | SYSTEM | DISPLAY). */
+private fun setScreenAwake(on: Boolean) {
+    runCatching {
+        com.sun.jna.Function.getFunction("kernel32", "SetThreadExecutionState")
+            .invokeInt(arrayOf<Any>(if (on) 0x80000003.toInt() else 0x80000000.toInt()))
+    }
+}
+
+/** Ekran nie gaśnie, dopóki ten element jest widoczny. */
 @Composable
-fun KeepScreenOn() = Unit
+fun KeepScreenOn() {
+    DisposableEffect(Unit) {
+        if (screenOnRequests++ == 0) setScreenAwake(true)
+        onDispose { if (--screenOnRequests == 0) setScreenAwake(false) }
+    }
+}
 
 object NoReviewScheduler : ReviewScheduler {
     override fun schedule(timestamp: Long, index: Int, delayMs: Long) = Unit

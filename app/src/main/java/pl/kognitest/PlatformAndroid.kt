@@ -146,13 +146,20 @@ fun rememberSpeaker(): Speaker {
     }
 }
 
-/** Ekran nie gaśnie, dopóki ten element jest widoczny (prowadzone ćwiczenia, bloki skupienia). */
+/** Ile widocznych elementów prosi o niewygaszanie – ekran może zgasnąć dopiero, gdy znikną wszystkie. */
+private var screenOnRequests = 0
+
+/** Ekran nie gaśnie, dopóki ten element jest widoczny (wszystkie ćwiczenia korzystające z StepScaffold). */
 @Composable
 fun KeepScreenOn() {
     val view = androidx.compose.ui.platform.LocalView.current
     DisposableEffect(view) {
+        screenOnRequests++
         view.keepScreenOn = true
-        onDispose { view.keepScreenOn = false }
+        onDispose {
+            screenOnRequests--
+            if (screenOnRequests <= 0) view.keepScreenOn = false
+        }
     }
 }
 

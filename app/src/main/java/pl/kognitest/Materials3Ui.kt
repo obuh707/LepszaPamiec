@@ -90,7 +90,14 @@ fun PutAwayMemorizeScreen(items: List<GridItem>, step: Int, header: String, onDo
             null
         },
         nextLabel = "Zapamiętałem/am – dalej",
+        onStart = {},
     ) {
+        if (current == null) {
+            Text(
+                "Przejdź jeszcze raz w myślach przez mieszkanie. Potem wszystko zniknie.",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
         if (current != null) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(current.emoji, fontSize = 52.sp)

@@ -90,8 +90,7 @@ fun RouteRecallScreen(path: List<Int>, step: Int, header: String, onDone: (Recal
     }
     StepScaffold(
         step = step, header = header, title = "Odtwórz trasę",
-        instruction = "Start (zielone kółko) jest zaznaczony. Dotykaj kolejnych pól trasy – tylko sąsiednich, w górę, w dół, " +
-            "w lewo lub w prawo. „Cofnij” usuwa ostatni krok.",
+        instruction = "Dotykaj kolejnych sąsiednich pól, zaczynając od zielonego kółka.",
         onNext = {
             onDone(
                 RecallOutcome(
@@ -103,10 +102,11 @@ fun RouteRecallScreen(path: List<Int>, step: Int, header: String, onDone: (Recal
             )
         },
         nextLabel = if (chosen.size == path.size) "Sprawdź wynik" else "Sprawdź (${chosen.size - 1}/${path.size - 1} kroków)",
+        scrollable = false,
     ) {
-        RouteBoard(chosen.toList(), chosen.size, onCellClick = { c ->
+        FitBoard { RouteBoard(chosen.toList(), chosen.size, onCellClick = { c ->
             if (chosen.size < path.size && c in routeNeighbors(chosen.last()) && c !in chosen) chosen.add(c) else bad = c
-        }, highlight = if (bad >= 0) setOf(bad) else emptySet())
+        }, highlight = if (bad >= 0) setOf(bad) else emptySet()) }
         Row {
             TextButton(onClick = { if (chosen.size > 1) chosen.removeAt(chosen.lastIndex) }) { Text("Cofnij") }
             Text("Kroki: ${chosen.size - 1} / ${path.size - 1}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(12.dp))

@@ -4,6 +4,14 @@
 - **LepszaPamiec-…-Windows.msi** – instalator Windows.
 - **LepszaPamiec-…-Windows-przenosny.zip** – wersja Windows bez instalacji (rozpakuj i uruchom KogniTest.exe).
 
+## Nowości w 1.2.2
+
+**Plansze mieszczą się na ekranie:** w ćwiczeniach z planszą (m.in. „Co się zmieniło?”, tabela Schultego, pary, sudoku,
+gdzie co leżało, trasa, szczegóły obrazka, kulki) cała plansza jest widoczna bez przewijania. Instrukcję widać przed startem,
+a w trakcie chowa się pod „ⓘ Instrukcja”. Czas zapamiętywania planszy liczy się dopiero od „Zaczynam”.
+
+**Ekran nie gaśnie podczas ćwiczeń** – na telefonie i w Windows.
+
 ## Nowości w 1.2.1
 
 **Połączenie z aplikacją Lepszy Trener (Android):** Trener sam zalicza trening pamięci i pokazuje wyniki w postępach.

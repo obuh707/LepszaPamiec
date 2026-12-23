@@ -48,14 +48,18 @@ fun TimedMemorize(
     onDone: () -> Unit,
     step: Int = 1,
     header: String = "Zapamiętywanie",
+    /** Plansza: najpierw instrukcja i „Zaczynam”, potem cała plansza bez przewijania. */
+    board: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var left by remember { mutableIntStateOf(seconds) }
+    var started by remember { androidx.compose.runtime.mutableStateOf(!board) }
     val tip = remember { STRONG_IMAGE_TIPS.random() }
     val done by rememberUpdatedState(onDone)
     val aloud = LocalReadAloud.current
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(started) {
+        if (!started) return@LaunchedEffect
         while (left > 0) {
             delay(1000)
             left--
@@ -66,6 +70,7 @@ fun TimedMemorize(
     StepScaffold(
         step = step, header = header, title = title, instruction = instruction,
         onNext = onDone, nextLabel = nextLabel,
+        scrollable = !board, onStart = if (board) ({ started = true }) else null,
     ) {
         Text(
             if (left >= 60) "Zostało: ${left / 60}:${"%02d".format(left % 60)}" else "Zostało: $left s",
@@ -73,7 +78,7 @@ fun TimedMemorize(
         )
         LinearProgressIndicator(progress = { left.toFloat() / seconds }, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(8.dp))
-        Text(
+        if (!board) Text(
             "💡 $tip",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -84,7 +89,7 @@ fun TimedMemorize(
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary,
             )
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(if (board) 0.dp else 12.dp))
         content()
     }
 }
@@ -362,9 +367,10 @@ fun MemorizeFor(
         is Material.Grid -> TimedMemorize(
             title = "Zapamiętaj, gdzie co leży",
             instruction = "Zapamiętaj położenie każdego przedmiotu. Po ćwiczeniu rozłożysz je z powrotem na planszy.",
+            board = true,
             seconds = seconds, nextLabel = "Zapamiętałem/am – dalej", onDone = onDone, step = step, header = header,
         ) {
-            GridView(material.size, material.items.associate { it.cell to it.emoji })
+            FitBoard { GridView(material.size, material.items.associate { it.cell to it.emoji }) }
             Spacer(Modifier.height(8.dp))
             Text(
                 material.items.joinToString("  ") { "${it.emoji} ${it.name}" },
@@ -485,8 +491,9 @@ fun MemorizeFor(
             title = "Zapamiętaj trasę",
             instruction = "Prześledź trasę od zielonego kółka (start) do czerwonego (meta) i opowiedz ją sobie: „dwa w prawo, " +
                 "w dół, w lewo…”. Potem odtworzysz ją na pustej planszy.",
+            board = true,
             seconds = seconds, nextLabel = "Zapamiętałem/am – dalej", onDone = onDone, step = step, header = header,
-        ) { RouteBoard(material.path, material.path.size) }
+        ) { FitBoard { RouteBoard(material.path, material.path.size) } }
 
         is Material.Rare -> TimedMemorize(
             title = "Zapamiętaj ${plural(material.pairs.size, "słowo", "słowa", "słów")}",
@@ -503,8 +510,9 @@ fun MemorizeFor(
             title = "Przyjrzyj się obrazkowi",
             instruction = "Zapamiętaj jak najwięcej szczegółów: co gdzie jest, ile czego jest, co stoi obok czego. " +
                 "Opisz sobie obrazek w myślach, rząd po rzędzie. Potem odpowiesz na pytania.",
+            board = true,
             seconds = seconds, nextLabel = "Zapamiętałem/am – dalej", onDone = onDone, step = step, header = header,
-        ) { SceneView(material.cells) }
+        ) { FitBoard(ratio = SCENE_COLS.toFloat() / SCENE_ROWS) { SceneView(material.cells) } }
 
         is Material.CatWords -> TimedMemorize(
             title = "Zapamiętaj ${plural(material.words.size, "słowo", "słowa", "słów")}",

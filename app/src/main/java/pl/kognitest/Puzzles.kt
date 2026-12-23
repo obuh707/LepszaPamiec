@@ -303,8 +303,10 @@ fun SudokuExercise(n: Int, onDone: (ExerciseResult) -> Unit) {
     val conflicts = sudokuConflicts(cells, n, sudoku.boxRows, sudoku.boxCols)
     val solved = cells == sudoku.solution
 
-    LaunchedEffect(solved) {
-        while (!solved) {
+    var started by remember { mutableStateOf(false) }
+
+    LaunchedEffect(solved, started) {
+        while (started && !solved) {
             delay(1000)
             seconds++
         }
@@ -323,6 +325,8 @@ fun SudokuExercise(n: Int, onDone: (ExerciseResult) -> Unit) {
             )
         },
         nextLabel = if (solved) "Dalej" else "Zakończ (nierozwiązane)",
+        scrollable = false,
+        onStart = { started = true },
     ) {
         Text(
             if (solved) "✓ Rozwiązane w ${seconds / 60}:${"%02d".format(seconds % 60)}!" else "Czas: ${seconds / 60}:${"%02d".format(seconds % 60)}",
@@ -330,6 +334,7 @@ fun SudokuExercise(n: Int, onDone: (ExerciseResult) -> Unit) {
             color = if (solved) Palette.Good else MaterialTheme.colorScheme.primary,
         )
         Spacer(Modifier.height(8.dp))
+        FitBoard {
         Column(Modifier.fillMaxWidth().border(2.dp, Palette.Gold)) {
             for (r in 0 until n) {
                 Row(Modifier.fillMaxWidth()) {
@@ -363,6 +368,7 @@ fun SudokuExercise(n: Int, onDone: (ExerciseResult) -> Unit) {
                     }
                 }
             }
+        }
         }
         Spacer(Modifier.height(12.dp))
         if (!solved) {

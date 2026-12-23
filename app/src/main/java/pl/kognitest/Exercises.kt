@@ -205,6 +205,7 @@ fun TrailExercise(onDone: (ExerciseResult) -> Unit) {
         nextEnabled = true,
         nextLabel = if (done) "Dalej" else "Pomiń",
         scrollable = false,
+        onStart = {},
     ) {
         Text("Połączono: $next / ${TRAIL_LABELS.size} · błędy: $errors", style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(8.dp))

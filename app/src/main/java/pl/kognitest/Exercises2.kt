@@ -127,12 +127,14 @@ fun SchulteExercise(onDone: (ExerciseResult) -> Unit, hard: Boolean = false) {
         onNext = { onDone(ExerciseResult("SCHULTE", title, score(), 5, if (done) "czas: $secs s, błędy: $errors" else "nie ukończono")) },
         nextLabel = if (done) "Dalej" else "Pomiń",
         scrollable = false,
+        onStart = {},
     ) {
         Text(
             if (done) "Gotowe! Czas: $secs s · błędy: $errors" else "Znaleziono: $next / ${order.size} · błędy: $errors",
             style = MaterialTheme.typography.titleMedium,
         )
         Spacer(Modifier.height(8.dp))
+        FitBoard {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).border(2.dp, Palette.NavyLine, RoundedCornerShape(10.dp))) {
             for (r in 0 until 5) {
                 Row(Modifier.fillMaxWidth()) {
@@ -162,6 +164,7 @@ fun SchulteExercise(onDone: (ExerciseResult) -> Unit, hard: Boolean = false) {
                     }
                 }
             }
+        }
         }
     }
 }
@@ -213,6 +216,7 @@ fun StroopExercise(onDone: (ExerciseResult) -> Unit) {
         onNext = { onDone(ExerciseResult("STROOP", Exercise.STROOP.title, correct, total, "poprawne: $correct/$total, czas: $secs s")) },
         nextEnabled = finished,
         scrollable = false,
+        compact = index >= 0,
     ) {
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             when {
@@ -331,6 +335,7 @@ fun FlankerExercise(onDone: (ExerciseResult) -> Unit) {
         },
         nextEnabled = finished,
         scrollable = false,
+        compact = running || finished,
     ) {
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             Text(
@@ -554,6 +559,7 @@ fun SequenceGrowExercise(onDone: (ExerciseResult) -> Unit, simon: Boolean) {
         },
         nextEnabled = stage == 3,
         scrollable = false,
+        compact = stage > 0,
     ) {
         Text(
             when (stage) {
@@ -658,9 +664,11 @@ fun MemoryPairsExercise(onDone: (ExerciseResult) -> Unit, pairs: Int = 6) {
         },
         nextLabel = if (done) "Dalej" else "Pomiń",
         scrollable = false,
+        onStart = {},
     ) {
         Text("Ruchy: $moves · pary: ${matched.size / 2} / $pairs", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(8.dp))
+        FitBoard(ratio = cols * 0.8f / ((cards.size + cols - 1) / cols)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             cards.indices.chunked(cols).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -686,6 +694,7 @@ fun MemoryPairsExercise(onDone: (ExerciseResult) -> Unit, pairs: Int = 6) {
                     }
                 }
             }
+        }
         }
     }
 }
@@ -782,7 +791,7 @@ fun WhatChangedExercise(onDone: (ExerciseResult) -> Unit) {
     }
 
     StepScaffold(
-        step = exStep(), header = exHeader(), title = "${Exercise.CHANGES.title} – runda ${index + 1} z ${rounds.size}",
+        step = exStep(), header = exHeader(), title = "${Exercise.CHANGES.title} ${index + 1}/${rounds.size}",
         instruction = dontRehearse() + "Przez $showSecs s zapamiętaj planszę. Potem coś się zmieni: przedmiot zniknie, " +
             "pojawi się nowy albo dwa zamienią się miejscami.",
         onNext = when (stage) {
@@ -801,6 +810,8 @@ fun WhatChangedExercise(onDone: (ExerciseResult) -> Unit) {
             else -> null
         },
         nextLabel = if (index < rounds.lastIndex) "Następna runda" else "Zakończ",
+        scrollable = false,
+        compact = stage > 0,
     ) {
         Text(
             when (stage) {
@@ -812,6 +823,7 @@ fun WhatChangedExercise(onDone: (ExerciseResult) -> Unit) {
             },
             style = MaterialTheme.typography.titleLarge,
             color = if (stage == 4) (if (lastOk) Palette.Good else Palette.Bad) else MaterialTheme.colorScheme.onSurface,
+            minLines = if (stage > 0) 2 else 1, // stała wysokość – plansza nie zmienia rozmiaru w trakcie rundy
         )
         Spacer(Modifier.height(8.dp))
         val board = when (stage) {
@@ -823,11 +835,13 @@ fun WhatChangedExercise(onDone: (ExerciseResult) -> Unit) {
             tapped.forEach { put(it, Palette.Gold) }
             if (stage == 4) round.answerCells.forEach { put(it, Palette.Good.copy(alpha = 0.6f)) }
         }
-        GridView(3, board, colors, onCellClick = if (stage == 3 && round.kind != ChangeKind.MISSING) {
-            { c: Int -> if (c in board && c !in tapped) tapped.add(c) }
-        } else {
-            null
-        })
+        if (stage > 0) FitBoard {
+            GridView(3, board, colors, onCellClick = if (stage == 3 && round.kind != ChangeKind.MISSING) {
+                { c: Int -> if (c in board && c !in tapped) tapped.add(c) }
+            } else {
+                null
+            })
+        }
         Spacer(Modifier.height(10.dp))
         if (stage == 3 && round.kind == ChangeKind.MISSING) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -835,9 +849,12 @@ fun WhatChangedExercise(onDone: (ExerciseResult) -> Unit) {
                     OutlinedButton(onClick = { picked = o }, modifier = Modifier.weight(1f).height(64.dp)) { Text(o, fontSize = 30.sp) }
                 }
             }
-        }
-        if (stage == 4 && round.kind == ChangeKind.MISSING) {
-            Text("Brakowało: ${round.missing}", style = MaterialTheme.typography.titleMedium)
+        } else if (stage == 4 && round.kind == ChangeKind.MISSING) {
+            Box(Modifier.height(64.dp), contentAlignment = Alignment.CenterStart) {
+                Text("Brakowało: ${round.missing}", style = MaterialTheme.typography.titleMedium)
+            }
+        } else if (stage > 0) {
+            Spacer(Modifier.height(64.dp))
         }
         if (stage == 0) StartButton("Start") { stage = 1 }
     }
@@ -917,6 +934,7 @@ fun NBackExercise(onDone: (ExerciseResult) -> Unit, fixedN: Int? = null) {
         },
         nextEnabled = finished,
         scrollable = false,
+        compact = running || finished,
     ) {
         if (!running && !finished) {
             if (fixedN == null) {
@@ -1046,6 +1064,7 @@ fun FieldOfViewExercise(onDone: (ExerciseResult) -> Unit, distractors: Boolean =
         },
         nextEnabled = stage == 6,
         scrollable = false,
+        compact = stage > 0,
     ) {
         Text(
             when (stage) {
