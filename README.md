@@ -63,7 +63,7 @@ z możliwością ręcznej korekty przy tekście, parach i planie.
 - **Ćwiczenia przerywnikowe** (wybór w ustawieniach): łączenie 1‑A‑2‑B, czujność, odejmowanie w pamięci,
   powtarzanie cyfr, fluencja słowna (głosem), zmienne litery (głosem), drabinka liczbowa, cel liczbowy,
   brakująca liczba w ciągu, mini sudoku, „zła nazwa”, fluencja kategorii, tabela Schultego, Stroop, strzałki,
-  ostatnie słowa zdań, walizka, Simon, pary (memory), „co się zmieniło?”, dual n-back, szybkie oko (pole widzenia),
+  ostatnie słowa zdań, walizka, Simon, pary (memory), „co się zmieniło?”, szybkie oko (pole widzenia),
   słowa na litery imienia, alfabet wspak, literowanie wspak, liczenie na głos, szybkie działania, bieżący rachunek,
   trzy słowa – jedno wspólne, zagadki z haczykiem. Nowe ćwiczenia są domyślnie włączone.
 - **🎤 Mówienie** – wypowiedź według schematu (Co? → I co z tego? → Co dalej?, Problem → Rozwiązanie → Korzyść,

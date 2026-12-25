@@ -413,7 +413,6 @@ fun PuzzlesScreen(storage: Storage, onBack: () -> Unit) {
         PuzzleItem("➡️", "Strzałki", "Reaguj tylko na środkową strzałkę") { FlankerExercise(it) },
         PuzzleItem("👁️", "Szybkie oko", "Pojazd w środku i piesek na obrzeżu – na ułamek sekundy") { FieldOfViewExercise(it) },
         PuzzleItem("👁️", "Szybkie oko – z rozpraszaczami", "To samo, ale z trójkątami dookoła") { FieldOfViewExercise(it, distractors = true) },
-        PuzzleItem("🧠", "Dual n-back", "Miejsce i litera sprzed n kroków – trening pamięci roboczej") { NBackExercise(it) },
         PuzzleItem("📝", "Ostatnie słowa zdań", "Oceniaj zdania i pamiętaj ich ostatnie słowa") { ReadingSpanExercise(it, listOf(2, 3, 4, 5)) },
         PuzzleItem("🧳", "Walizka", "Coraz dłuższa lista przedmiotów do powtórzenia") { SequenceGrowExercise(it, simon = false) },
         PuzzleItem("🟥", "Simon", "Powtórz coraz dłuższą sekwencję kolorów") { SequenceGrowExercise(it, simon = true) },

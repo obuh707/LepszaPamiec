@@ -4,6 +4,10 @@
 - **LepszaPamiec-…-Windows.msi** – instalator Windows.
 - **LepszaPamiec-…-Windows-przenosny.zip** – wersja Windows bez instalacji (rozpakuj i uruchom KogniTest.exe).
 
+## Zmiany w 1.2.3
+
+**Usunięto ćwiczenie dual n-back** – z przerywników i z Łamigłówek. Wcześniejsze wyniki zostają w historii.
+
 ## Nowości w 1.2.2
 
 **Plansze mieszczą się na ekranie:** w ćwiczeniach z planszą (m.in. „Co się zmieniło?”, tabela Schultego, pary, sudoku,

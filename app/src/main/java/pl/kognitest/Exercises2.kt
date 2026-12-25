@@ -55,7 +55,7 @@ import kotlin.random.Random
 // ===========================================================================
 // Ćwiczenia uwagi i pamięci roboczej (na podstawie książek: Right – tabele
 // Schultego i test Stroopa, McPherson – zdania z ostatnim słowem, Foster –
-// walizka, memory i „co zniknęło”, Speedy Publishing – Simon i dual n-back,
+// walizka, memory i „co zniknęło”, Speedy Publishing – Simon,
 // „Fitness mózgu” – szybkość przetwarzania w polu widzenia, Mlodinow – strzałki).
 // ===========================================================================
 
@@ -857,136 +857,6 @@ fun WhatChangedExercise(onDone: (ExerciseResult) -> Unit) {
             Spacer(Modifier.height(64.dp))
         }
         if (stage == 0) StartButton("Start") { stage = 1 }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Dual n-back: miejsce na planszy + litera
-// ---------------------------------------------------------------------------
-
-private const val NBACK_LETTERS = "KLMRSTBP"
-
-@Composable
-fun NBackExercise(onDone: (ExerciseResult) -> Unit, fixedN: Int? = null) {
-    var n by remember { mutableIntStateOf(fixedN ?: 1) }
-    val trialsCount = 20
-    var positions by remember { mutableStateOf(emptyList<Int>()) }
-    var letters by remember { mutableStateOf(emptyList<Char>()) }
-    var index by remember { mutableIntStateOf(-1) }
-    var visible by remember { mutableStateOf(false) }
-    var running by remember { mutableStateOf(false) }
-    val posPressed = remember { mutableStateListOf<Int>() }
-    val letPressed = remember { mutableStateListOf<Int>() }
-    val speaker = rememberSpeaker()
-    DisposableEffect(Unit) { onDispose { speaker.shutdown() } }
-    val total = n + trialsCount
-    val finished = index >= total
-
-    fun generate() {
-        val p = mutableListOf<Int>()
-        val l = mutableListOf<Char>()
-        repeat(total) { i ->
-            p += if (i >= n && Random.nextFloat() < 0.3f) p[i - n] else (0 until 9).filter { i < n || it != p[i - n] }.random()
-            l += if (i >= n && Random.nextFloat() < 0.3f) l[i - n] else NBACK_LETTERS.filter { i < n || it != l[i - n] }.random()
-        }
-        positions = p
-        letters = l
-    }
-
-    LaunchedEffect(running) {
-        if (!running) return@LaunchedEffect
-        for (i in 0 until total) {
-            index = i
-            visible = true
-            if (speaker.ready) speaker.say(letters[i].toString())
-            delay(900)
-            visible = false
-            delay(1600)
-        }
-        index = total
-        running = false
-    }
-
-    fun tally(pressed: List<Int>, isTarget: (Int) -> Boolean): Pair<Int, Int> {
-        val targets = (n until total).count(isTarget)
-        val hits = pressed.count { it >= n && isTarget(it) }
-        val falseAlarms = pressed.count { !(it >= n && isTarget(it)) }
-        return (hits - falseAlarms).coerceAtLeast(0) to targets
-    }
-
-    val showLetterOnScreen = speaker.failed || !speaker.ready
-
-    StepScaffold(
-        step = exStep(), header = exHeader(), title = "${Exercise.NBACK.title} (n = $n)",
-        instruction = dontRehearse() + "Na planszy zapala się pole i jednocześnie słychać literę" +
-            (if (showLetterOnScreen) " (pokazaną pod planszą)" else "") + ". Naciśnij „Miejsce”, gdy pole jest TAKIE SAMO " +
-            "jak $n ${if (n == 1) "krok" else "kroki"} wcześniej, a „Literę”, gdy litera się powtarza po $n " +
-            "${if (n == 1) "kroku" else "krokach"}. Czasem oba naraz.",
-        onNext = {
-            val (ps, pt) = tally(posPressed) { positions[it] == positions[it - n] }
-            val (ls, lt) = tally(letPressed) { letters[it] == letters[it - n] }
-            onDone(
-                ExerciseResult(
-                    "NBACK", "${Exercise.NBACK.title} (n=$n)", ps + ls, max(1, pt + lt),
-                    "miejsca: $ps/$pt, litery: $ls/$lt (trafienia minus fałszywe alarmy)",
-                )
-            )
-        },
-        nextEnabled = finished,
-        scrollable = false,
-        compact = running || finished,
-    ) {
-        if (!running && !finished) {
-            if (fixedN == null) {
-                ChoiceRow("Poziom n", listOf(1, 2, 3), n, { "$it wstecz" }) { n = it }
-                Spacer(Modifier.height(8.dp))
-            }
-        }
-        Text(if (index in 0 until total) "Krok ${index + 1} z $total" else "", style = MaterialTheme.typography.titleMedium)
-        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Column(Modifier.size(240.dp)) {
-                    for (r in 0 until 3) {
-                        Row(Modifier.weight(1f)) {
-                            for (c in 0 until 3) {
-                                val idx = r * 3 + c
-                                val lit = visible && index in positions.indices && positions[index] == idx
-                                Box(
-                                    Modifier.weight(1f).fillMaxSize().padding(4.dp).clip(RoundedCornerShape(10.dp))
-                                        .background(if (lit) Palette.Gold else Palette.NavyHigh),
-                                )
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    if (visible && showLetterOnScreen && index in letters.indices) letters[index].toString() else " ",
-                    fontSize = 40.sp, fontWeight = FontWeight.Bold,
-                )
-            }
-        }
-        if (!running && !finished) {
-            StartButton(if (speaker.ready || speaker.failed) "Start ($total kroków)" else "Przygotowuję lektora…") {
-                generate()
-                posPressed.clear()
-                letPressed.clear()
-                running = true
-            }
-        } else if (running) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
-                    onClick = { if (index >= 0 && index !in posPressed) posPressed.add(index) },
-                    modifier = Modifier.weight(1f).height(80.dp),
-                ) { Text("📍 Miejsce", fontSize = 18.sp) }
-                Button(
-                    onClick = { if (index >= 0 && index !in letPressed) letPressed.add(index) },
-                    modifier = Modifier.weight(1f).height(80.dp),
-                ) { Text("🔤 Litera", fontSize = 18.sp) }
-            }
-        } else {
-            Text("Koniec – zobacz wynik.", style = MaterialTheme.typography.titleMedium)
-        }
     }
 }
 
