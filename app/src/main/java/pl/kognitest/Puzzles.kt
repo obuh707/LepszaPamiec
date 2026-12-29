@@ -417,7 +417,6 @@ fun PuzzlesScreen(storage: Storage, onBack: () -> Unit) {
         PuzzleItem("🧳", "Walizka", "Coraz dłuższa lista przedmiotów do powtórzenia") { SequenceGrowExercise(it, simon = false) },
         PuzzleItem("🟥", "Simon", "Powtórz coraz dłuższą sekwencję kolorów") { SequenceGrowExercise(it, simon = true) },
         PuzzleItem("🃏", "Pary (memory)", "Znajdź pary w jak najmniejszej liczbie ruchów") { MemoryPairsExercise(it, pairs = 8) },
-        PuzzleItem("🔍", "Co się zmieniło?", "Co zniknęło, co nowego, co zamieniło się miejscami") { WhatChangedExercise(it) },
         PuzzleItem("🔤", "Alfabet wspak", "Alfabet od końca i liczby w kolejności alfabetycznej") { AlphabetBackExercise(it) },
         PuzzleItem("↩️", "Literowanie wspak", "Zapamiętaj słowo i wpisz je od tyłu") { SpellBackExercise(it) },
         PuzzleItem("🗣️", "Słowa na litery imienia", "Po trzy słowa na każdą literę") { NameLettersExercise(it) },

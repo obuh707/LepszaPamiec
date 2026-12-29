@@ -4,6 +4,10 @@
 - **LepszaPamiec-…-Windows.msi** – instalator Windows.
 - **LepszaPamiec-…-Windows-przenosny.zip** – wersja Windows bez instalacji (rozpakuj i uruchom KogniTest.exe).
 
+## Zmiany w 1.2.4
+
+**Usunięto ćwiczenie „Co się zmieniło?”** – z przerywników i z Łamigłówek. Wcześniejsze wyniki zostają w historii.
+
 ## Zmiany w 1.2.3
 
 **Usunięto ćwiczenie dual n-back** – z przerywników i z Łamigłówek. Wcześniejsze wyniki zostają w historii.

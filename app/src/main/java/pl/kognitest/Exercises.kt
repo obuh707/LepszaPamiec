@@ -78,7 +78,6 @@ enum class Exercise(val title: String) {
     SUITCASE("Walizka"),
     SIMON("Simon – kolorowe pola"),
     PAIRS_GAME("Pary (memory)"),
-    CHANGES("Co się zmieniło?"),
     FIELD("Szybkie oko"),
     NAME_LETTERS("Słowa na litery imienia"),
     ALPHA("Alfabet wspak"),
@@ -133,7 +132,6 @@ fun ExerciseHost(exercise: Exercise, onDone: (ExerciseResult) -> Unit) {
         Exercise.SUITCASE -> SequenceGrowExercise(onDone, simon = false)
         Exercise.SIMON -> SequenceGrowExercise(onDone, simon = true)
         Exercise.PAIRS_GAME -> MemoryPairsExercise(onDone)
-        Exercise.CHANGES -> WhatChangedExercise(onDone)
         Exercise.FIELD -> FieldOfViewExercise(onDone)
         Exercise.NAME_LETTERS -> NameLettersExercise(onDone)
         Exercise.ALPHA -> AlphabetBackExercise(onDone)
